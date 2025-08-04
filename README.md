@@ -1,2 +1,3 @@
 # QHLHub
-Repository for Qualcomm Hexagon libraries
+QHL Library source
+
