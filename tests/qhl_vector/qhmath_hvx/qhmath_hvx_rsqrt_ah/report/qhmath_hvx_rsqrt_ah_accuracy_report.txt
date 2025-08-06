@@ -1,0 +1,12 @@
+
+HVX polynomial approximation:
+
+Accuracy:
+Max error [float]: 0.5002566098009993
+RMS error [float]: 0.14318625905568952
+Mean error [float]: 0.2502922567055277
+Max error [ULP]: 0.031266038112562455
+RMS error [ULP]: 0.008949141190980595
+Mean error [ULP]: 0.01564326604409548
+
+Note: Multiply by 2^-14 to get the actual float Max, RMS and Mean errors.

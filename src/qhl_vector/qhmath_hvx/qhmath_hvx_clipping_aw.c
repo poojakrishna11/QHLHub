@@ -1,0 +1,102 @@
+/**=============================================================================
+@file
+    qhmath_hvx_clipping_aw.c
+
+@brief
+    HVX function that clips 32-bit fixed-point values from input array and store
+    results to the same-size output array. If particular member is greather
+    than high_level parameter, its value is set to the high_level. If member's
+    value is lower than low_level parameter, value of that member is set
+    to the low_value.
+
+    Function prototype
+        int32_t qhmath_hvx_clipping_aw(int32_t *input, int32_t *output, uint32_t size, int32_t low_level,
+                                   int32_t high_level);
+
+Copyright (c) 2020 Qualcomm Technologies Incorporated.
+All Rights Reserved. Qualcomm Proprietary and Confidential.
+=============================================================================**/
+
+#include <stddef.h>
+#include "hvx_internal.h"
+
+#define BLOCK_SIZE       (8*1024/VLEN)  // vector chunks
+#define L2FETCH_AHEAD    (BLOCK_SIZE)
+
+int32_t qhmath_hvx_clipping_aw(
+    int32_t *restrict input,
+    int32_t *restrict output,
+    uint32_t size,
+    int32_t low_level,
+    int32_t high_level
+)
+{
+    if ((input == NULL) || (output == NULL) || (size == 0))
+    {
+        return -1;
+    }
+
+    HVX_Vector *iptr = (HVX_Vector *) input;
+    HVX_UVector *optr = (HVX_UVector *) output;
+    HVX_Vector sline1p, sline1c, sline1;
+    HVX_Vector sout, low_level_vec, high_level_vec;
+    int32_t block, l2fetch_block;
+    int32_t leftover = size & 31;
+    int32_t vectors_in_rounddown = size / 32;
+    int32_t leftover_size = leftover * sizeof(int32_t);
+
+    sline1p = *iptr++;
+    low_level_vec = Q6_V_vsplat_R(low_level);
+    high_level_vec = Q6_V_vsplat_R(high_level);
+
+    for (int32_t i = vectors_in_rounddown - 1; i > 0; i -= BLOCK_SIZE)
+    {
+        block = Q6_R_min_RR(i, BLOCK_SIZE);
+        l2fetch_block = Q6_R_min_RR(i - L2FETCH_AHEAD, BLOCK_SIZE);
+
+        if (l2fetch_block > 0)
+        {
+            l2fetch(iptr + L2FETCH_AHEAD, VLEN, VLEN, l2fetch_block, 0);
+        }
+
+        for (int32_t j = 0; j < block; ++j)
+        {
+            sline1c = *iptr++;
+            sline1 = Q6_V_valign_VVR(sline1c, sline1p, (size_t) input);
+
+            sout = Q6_Vw_vmin_VwVw(sline1, high_level_vec);
+            sout = Q6_Vw_vmax_VwVw(sout, low_level_vec);
+            *optr++ = sout;
+
+            sline1p = sline1c;
+        }
+    }
+
+    // Unroll once to avoid out-of-boundary load.
+    if (vectors_in_rounddown > 0)
+    {
+        sline1c = is_aligned(iptr, VLEN) && leftover == 0 ? sline1p : *iptr++;
+        sline1 = Q6_V_valign_VVR(sline1c, sline1p, (size_t) input);
+
+        sout = Q6_Vw_vmin_VwVw(sline1, high_level_vec);
+        sout = Q6_Vw_vmax_VwVw(sout, low_level_vec);
+        *optr++ = sout;
+
+        sline1p = sline1c;
+    }
+
+    // Handle leftover elements.
+    if (leftover > 0)
+    {
+        sline1c = (is_in_one_chunk(iptr, leftover_size, VLEN)
+                   ? sline1p
+                   : *iptr++);
+        sline1 = Q6_V_valign_VVR(sline1c, sline1p, (size_t) input);
+
+        sout = Q6_Vw_vmin_VwVw(sline1, high_level_vec);
+        sout = Q6_Vw_vmax_VwVw(sout, low_level_vec);
+        vstu_variable(optr, leftover_size, sout);
+    }
+
+    return 0;
+}
