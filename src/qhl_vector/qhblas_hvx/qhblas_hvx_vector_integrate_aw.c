@@ -1,0 +1,134 @@
+/**=============================================================================
+@file
+    qhblas_hvx_vector_integrate_aw.c
+
+@brief
+    HVX function that calculates vector integrate of 32-bit input vector
+    and stores the result in the 32-bit output vector.
+
+    Function prototype
+        int32_t qhblas_hvx_vector_integrate_aw(int32_t *input,
+                                               int32_t *output,
+                                               uint32_t size);
+
+Copyright (c) 2020 Qualcomm Technologies Incorporated.
+All Rights Reserved. Qualcomm Proprietary and Confidential.
+=============================================================================**/
+
+#include <stddef.h>
+#include "hvx_internal.h"
+
+#define BLOCK_SIZE       (8*1024/VLEN)  // vector chunks
+#define L2FETCH_AHEAD    (BLOCK_SIZE)
+
+int32_t qhblas_hvx_vector_integrate_aw(int32_t* input,
+                                       int32_t* output,
+                                       uint32_t size)
+{
+
+    if ((input == NULL) || (output == NULL) || (size == 0))
+    {
+        return -1;
+    }
+
+    HVX_Vector sSum, sLeftSum, mask;
+    HVX_Vector sD4Sum, sD8Sum, sD16Sum, sD32Sum, sD64Sum;
+    HVX_Vector *iptr1  = (HVX_Vector *)input;
+    HVX_Vector *pOut = (HVX_Vector *)output;
+    HVX_Vector sline1p, sline1c, sline1;
+    HVX_Vector zero = Q6_V_vzero();
+    HVX_Vector one = Q6_V_vsplat_R(0xffffffff);
+
+    int32_t block, l2fetch_block;
+    int32_t leftover = size & 31;
+    int32_t vectors_in_rounddown = size / 32;
+    int32_t leftover_size = leftover * sizeof(int32_t);
+
+    sline1p = *iptr1++;
+    sLeftSum = Q6_V_vzero();
+    // Check for faulty input
+
+    for (int32_t i = vectors_in_rounddown - 1; i > 0; i -= BLOCK_SIZE)
+    {
+        block = Q6_R_min_RR(i, BLOCK_SIZE);
+        l2fetch_block = Q6_R_min_RR(i - L2FETCH_AHEAD, BLOCK_SIZE);
+
+        if (l2fetch_block > 0)
+        {
+            l2fetch(iptr1 + L2FETCH_AHEAD, VLEN, VLEN, l2fetch_block, 0);
+        }
+
+        for (int32_t j = 0; j < block; ++j)
+        {
+            sline1c = *iptr1++;
+            sline1 = Q6_V_valign_VVR(sline1c, sline1p, (size_t) input);
+
+            sSum =  Q6_Vw_vadd_VwVw(sline1, sLeftSum);
+            sD4Sum = Q6_V_vlalign_VVI(sSum,zero,4);
+            sSum   = Q6_Vw_vadd_VwVw(sSum,sD4Sum);
+            sD8Sum = Q6_V_vlalign_VVR(sSum,zero,8);
+            sSum   = Q6_Vw_vadd_VwVw(sSum,sD8Sum);
+            sD16Sum = Q6_V_vlalign_VVR(sSum,zero,16);
+            sSum   = Q6_Vw_vadd_VwVw(sSum,sD16Sum);
+            sD32Sum = Q6_V_vlalign_VVR(sSum,zero,32);
+            sSum   = Q6_Vw_vadd_VwVw(sSum,sD32Sum);
+            sD64Sum = Q6_V_vlalign_VVR(sSum,zero,64);
+            sSum   = Q6_Vw_vadd_VwVw(sSum,sD64Sum);
+            sLeftSum = Q6_V_vlalign_VVR(zero,sSum,4);
+            vmemu(pOut++) = sSum;
+
+            sline1p = sline1c;
+        }
+    }
+
+    // Unroll once to avoid out-of-boundary load.
+    if (vectors_in_rounddown > 0)
+    {
+        sline1c = is_aligned(iptr1, VLEN) && leftover == 0 ? sline1p : *iptr1++;
+        sline1 = Q6_V_valign_VVR(sline1c, sline1p, (size_t) input);
+
+        sSum =  Q6_Vw_vadd_VwVw(sline1, sLeftSum);
+        sD4Sum = Q6_V_vlalign_VVI(sSum,zero,4);
+        sSum   = Q6_Vw_vadd_VwVw(sSum,sD4Sum);
+        sD8Sum = Q6_V_vlalign_VVR(sSum,zero,8);
+        sSum   = Q6_Vw_vadd_VwVw(sSum,sD8Sum);
+        sD16Sum = Q6_V_vlalign_VVR(sSum,zero,16);
+        sSum   = Q6_Vw_vadd_VwVw(sSum,sD16Sum);
+        sD32Sum = Q6_V_vlalign_VVR(sSum,zero,32);
+        sSum   = Q6_Vw_vadd_VwVw(sSum,sD32Sum);
+        sD64Sum = Q6_V_vlalign_VVR(sSum,zero,64);
+        sSum   = Q6_Vw_vadd_VwVw(sSum,sD64Sum);
+        sLeftSum = Q6_V_vlalign_VVR(zero,sSum,4);
+        vmemu(pOut++) = sSum;
+
+        sline1p = sline1c;
+    }
+
+    // Handle leftover elements.
+    if (leftover > 0)
+    {
+        sline1c = (is_in_one_chunk(iptr1, leftover_size, VLEN)
+                   ? sline1p
+                   : *iptr1++);
+
+        sline1 = Q6_V_valign_VVR(sline1c, sline1p, (size_t) input);
+
+        mask = Q6_V_valign_VVR(zero, one, (32-leftover)*4);
+        sSum =  Q6_Vw_vadd_VwVw(sline1, sLeftSum);
+        sSum = Q6_V_vand_VV(sSum, mask);
+        sD4Sum = Q6_V_vlalign_VVI(sSum,zero,4);
+        sSum   = Q6_Vw_vadd_VwVw(sSum,sD4Sum);
+        sD8Sum = Q6_V_vlalign_VVR(sSum,zero,8);
+        sSum   = Q6_Vw_vadd_VwVw(sSum,sD8Sum);
+        sD16Sum = Q6_V_vlalign_VVR(sSum,zero,16);
+        sSum   = Q6_Vw_vadd_VwVw(sSum,sD16Sum);
+        sD32Sum = Q6_V_vlalign_VVR(sSum,zero,32);
+        sSum   = Q6_Vw_vadd_VwVw(sSum,sD32Sum);
+        sD64Sum = Q6_V_vlalign_VVR(sSum,zero,64);
+        sSum   = Q6_Vw_vadd_VwVw(sSum,sD64Sum);
+
+        vstu_variable(pOut, leftover_size, sSum);
+    }
+
+    return 0;
+}
