@@ -1,2 +1,0 @@
-# QHLHub
-contains the benchmarks
