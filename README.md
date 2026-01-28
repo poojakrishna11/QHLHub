@@ -1,3 +1,0 @@
-# QHLHub
-QHL Library source
-
