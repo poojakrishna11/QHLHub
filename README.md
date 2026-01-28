@@ -33,6 +33,8 @@ Digital signal processing operations on scalars and vectors of fixed‑point or 
 
 The following directory layout shows how scalar and vector kernels, tests, and supporting scripts are organized within QHL HUB: 
 
+```
+
 HEXAGON_SDK_ROOT/
 └── libs/
     └── qhl/
@@ -52,6 +54,8 @@ HEXAGON_SDK_ROOT/
         │   ├── run_tests.py
         │   └── kernel_dictionary.py
     ├── README.md
+
+```
 
 ## Prerequisites
 
