@@ -34,14 +34,15 @@ jobs:
         uses: actions/checkout@v4 
         with: 
           ref: ${{ github.base_ref }}
-          path: Hexagon_SDK/6.5.0.0/libs/QHLHub  
+          path: Hexagon_SDK/6.5.0.0/libs/ 
           fetch-depth: 0
       
       - name: Cherry-pick PR changes 
         if: github.event_name == 'pull_request' 
         run: | 
-          ls
+          
           cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/QHLHub
+          ls
           git fetch origin pull/${{ github.event.pull_request.number }}/head:pr 
           git cherry-pick pr 
           cp -r QHLHub/qhl $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/      
