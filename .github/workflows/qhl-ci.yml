@@ -3,8 +3,6 @@ name: QHL Hub CI
 on:
   pull_request:
     branches: [ main ]
-  push:
-    branches: [ main ]
 
 jobs:
   build-test:
@@ -29,19 +27,23 @@ jobs:
       - name: Remove QHL directory from SDK libs
         run: |
           rm -rf $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/qhl
-
-      - name: Clone repo branch
-        run: |
           cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/
-          git clone --branch ${{ github.head_ref }} https://github.com/${{ github.repository }} 
-          
-      - name: Cherry-pick PR changes
-        run: |
-          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/QHLHub
-          git fetch origin pull/${{ github.event.pull_request.number }}/head:pr
-          git cherry-pick FETCH_HEAD
-          cp -r QHLHub/qhl $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/
+          ls -l
 
+      - name: Checkout base branch 
+        uses: actions/checkout@v4 
+        with: 
+          ref: ${{ github.base_ref }} 
+          fetch-depth: 0
+      
+      - name: Cherry-pick PR changes 
+        if: github.event_name == 'pull_request' 
+        run: | 
+          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/ 
+          git fetch origin pull/${{ github.event.pull_request.number }}/head:pr 
+          git cherry-pick pr 
+          cp -r QHLHub/qhl $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/      
+          
       - name: Run test script
         run: |
           cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0
