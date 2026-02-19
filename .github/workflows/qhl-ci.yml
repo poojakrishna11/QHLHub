@@ -1,0 +1,52 @@
+name: QHL Hub CI
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Hexagon SDK
+        run: |
+          wget https://softwarecenter.qualcomm.com/api/download/software/sdks/Hexagon_SDK/Linux/Debian/6.5.0.0/Hexagon_SDK_Linux.zip -O HexagonSDK.zip
+          unzip HexagonSDK.zip 
+
+      - name: Run dependency downloader
+        run: |
+          ls $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0
+          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/utils/scripts/
+          ./SDKDependencyDownloader --sdk_root $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0 -d cmake
+          ./SDKDependencyDownloader --sdk_root $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0 -d fullndk 
+
+      - name: Remove QHL directory from SDK libs
+        run: |
+          rm -rf $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/qhl
+
+      - name: Clone repo branch
+        run: |
+          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/
+          git clone --branch ${{ github.head_ref }} https://github.com/${{ github.repository }} 
+          
+      - name: Cherry-pick PR changes
+        run: |
+          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/QHLHub
+          git fetch origin pull/${{ github.event.pull_request.number }}/head:pr
+          git cherry-pick FETCH_HEAD
+          cp -r QHLHub/qhl $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/
+
+      - name: Run test script
+        run: |
+          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0
+          source setup_sdk_env.source
+          cd libs/QHLHub/qhl/scripts
+          python run_tests.py --arch v81 --sim
+          
+
