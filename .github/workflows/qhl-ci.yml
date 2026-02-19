@@ -41,7 +41,7 @@ jobs:
         if: github.event_name == 'pull_request' 
         run: | 
           ls
-          cd QHLHub
+          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/QHLHub
           git fetch origin pull/${{ github.event.pull_request.number }}/head:pr 
           git cherry-pick pr 
           cp -r QHLHub/qhl $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/      
