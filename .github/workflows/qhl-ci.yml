@@ -44,6 +44,7 @@ jobs:
         run: |
           cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0
           source setup_sdk_env.source
+          ls libs/QHLHub/qhl/examples
           cd libs/QHLHub/qhl/scripts
           python run_tests.py --arch v81 --sim
           
