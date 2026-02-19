@@ -9,8 +9,6 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
 
       - name: Download Hexagon SDK
         run: |
@@ -33,7 +31,7 @@ jobs:
       - name: Checkout base branch 
         uses: actions/checkout@v4 
         with: 
-          ref: ${{  github.head_ref}}
+          ref: ${{  github.base_ref}}
           path: Hexagon_SDK/6.5.0.0/libs/QHLHub 
           fetch-depth: 0
       
