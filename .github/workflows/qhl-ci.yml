@@ -9,7 +9,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-
+      
+      - name: Checkout repository 
+        uses: actions/checkout@v4 
+        with: 
+          fetch-depth: 0
+            
       - name: Download Hexagon SDK
         run: |
           wget https://softwarecenter.qualcomm.com/api/download/software/sdks/Hexagon_SDK/Linux/Debian/6.5.0.0/Hexagon_SDK_Linux.zip -O HexagonSDK.zip
@@ -34,16 +39,6 @@ jobs:
           ref: ${{  github.base_ref}}
           path: Hexagon_SDK/6.5.0.0/libs/QHLHub 
           fetch-depth: 0
-      
-      - name: Cherry-pick PR changes 
-        if: github.event_name == 'pull_request' 
-        run: | 
-          
-          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/QHLHub
-          ls
-          git fetch origin pull/${{ github.event.pull_request.number }}/head:pr 
-          git cherry-pick pr 
-          cp -r QHLHub/qhl $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/      
           
       - name: Run test script
         run: |
