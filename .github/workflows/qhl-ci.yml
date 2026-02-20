@@ -45,7 +45,7 @@ jobs:
           source setup_sdk_env.source
           ls libs/QHLHub/qhl/examples
           cd libs/QHLHub/qhl/scripts
-          ls libs/QHLHub/qhl/scalar/tests/
+          ls libs/QHLHub/qhl/scalar/
           python run_tests.py --arch v81 --sim
           
 
