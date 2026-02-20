@@ -24,10 +24,10 @@ INCLUDE_ROOT_DIR = ../inc
 
 ifeq ($(OS),Windows_NT)
 	LIBS_BIN_DIR = ../hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)
-	GTEST_BIN_DIR = ../../../../utils/googletest/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)/ship
+	GTEST_BIN_DIR = $(HEXAGON_SDK_ROOT)/utils/googletest/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)/ship
 else
 	LIBS_BIN_DIR = ../hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)
-	GTEST_BIN_DIR = ../../../../utils/googletest/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)/ship
+	GTEST_BIN_DIR = $(HEXAGON_SDK_ROOT)/utils/googletest/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)/ship
 endif
 
 # Note: default source folder, this is only for debug purpose
@@ -51,8 +51,8 @@ CC = ${DEFAULT_HEXAGON_TOOLS_ROOT}/Tools/bin/hexagon-clang
 CXX = ${DEFAULT_HEXAGON_TOOLS_ROOT}/Tools/bin/hexagon-clang++
 AR = ${DEFAULT_HEXAGON_TOOLS_ROOT}/Tools/bin/hexagon-ar
 QHL_DIR=../
-GTEST_DIR=../../../../utils/googletest
-LIBPOSIX_DIR=../../../../rtos/qurt/computev$(Q6VERSION)/lib/pic
+GTEST_DIR=$(HEXAGON_SDK_ROOT)/utils/googletest
+LIBPOSIX_DIR=$(HEXAGON_SDK_ROOT)/rtos/qurt/computev$(Q6VERSION)/lib/pic
 
 INC_DIRS = qhmath qhcomplex qhdsp qhblas internal
 LIBS = qhdsp qhcomplex qhblas qhmath
@@ -75,12 +75,12 @@ CPLUS_LIBS := $(wildcard $(CPLUS_LIBS_CANDIDATES))
 
 INCLUDES += -Iinc -Icommon
 INCLUDES += -I../src/internal
-INCLUDES += -I../../../../incs -I../../../../incs/HAP -I../../../../utils/examples -I../../../../rtos/qurt -I../../../../rtos/qurt/compute$(Q6VERSION)/include/posix -I../../../../rtos/qurt/compute$(Q6VERSION)/include/qurt -I../../../../rtos/qurt/compute$(Q6VERSION)/include/
-INCLUDES += -I../../../../incs/stddef
+INCLUDES += -I$(HEXAGON_SDK_ROOT)/incs -I$(HEXAGON_SDK_ROOT)/incs/HAP -I$(HEXAGON_SDK_ROOT)/utils/examples -I$(HEXAGON_SDK_ROOT)/rtos/qurt -I$(HEXAGON_SDK_ROOT)/rtos/qurt/compute$(Q6VERSION)/include/posix -I$(HEXAGON_SDK_ROOT)/rtos/qurt/compute$(Q6VERSION)/include/qurt -I$(HEXAGON_SDK_ROOT)/rtos/qurt/compute$(Q6VERSION)/include/
+INCLUDES += -I$(HEXAGON_SDK_ROOT)/incs/stddef
 INCLUDES += -I$(TARGET_DIR) -I$(DEFAULT_HEXAGON_TOOLS_ROOT)/Tools/target/hexagon/lib/
 # Add GoogleTest include directory
-INCLUDES += -I../../../../utils/googletest/gtest/include
-INCLUDES += -I../../../../utils/googletest/gtest/include/gtest
+INCLUDES += -I$(HEXAGON_SDK_ROOT)/utils/googletest/gtest/include
+INCLUDES += -I$(HEXAGON_SDK_ROOT)/utils/googletest/gtest/include/gtest
 
 CFLAGS_SIM = -m$(Q6VERSION) -fPIC -fno-builtin -O2 -G0 -c -Wall -Werror -DBENCH_QHL $(INCLUDES)
 CXXFLAGS_SIM = -m$(Q6VERSION) -fPIC -std=c++14 -fno-builtin -O2 -G0 -c -Wall -Werror -fno-exceptions -fno-rtti -DBENCH_QHL $(INCLUDES)
