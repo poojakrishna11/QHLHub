@@ -164,7 +164,6 @@ def ensure_list(x):
     return x
 
 def run_sub_lib(sub_lib, is_benchmark=None, sim_test=None):
-    if not sub_lib.endswith("_hvx"): sub_lib = sub_lib + "_hvx"
     NOT_TO_RUN_ON_SIMULATOR = ['test_cholesky_decomposition_af_qhl', 'test_cholesky_decomposition_ah_qhl', 'test_cholesky_decomposition_ahf_qhl', 'test_cholesky_decomposition_aqf32_qhl', 'test_cholesky_decomposition_aw_qhl', 
                                'test_matrix_matrix_mpy_ab_qhl', 'test_matrix_matrix_mpy_af_qhl', 'test_matrix_matrix_mpy_ah_qhl', 'test_matrix_matrix_mpy_ahf_qhl', 'test_matrix_matrix_mpy_aqf32_qhl', 'test_matrix_matrix_mpy_aw_qhl', 
                                'test_ah_matrix_matrix_mpy_ab_qhl', 'test_aw_matrix_matrix_mpy_ah_qhl', 'test_ah_matrix_integrate_ab_qhl', 'test_ah_matrix_vector_mpy_ab_qhl', 'test_aw_matrix_integrate_ah_qhl', 'test_aw_matrix_vector_mpy_ah_qhl', 
@@ -173,6 +172,7 @@ def run_sub_lib(sub_lib, is_benchmark=None, sim_test=None):
     prefix= 'bench' if is_benchmark else 'test'
     target_type= 'sim' if sim_test else 'dsp'
     for lib in ensure_list(sub_lib):
+        if not lib.endswith("_hvx"): lib = lib + "_hvx"
         build_sources()
         lib_parts = lib.split('/')
         dir_path = os.path.join(VECTOR_TESTS_LOCATION, "output", target_type, *lib_parts)
