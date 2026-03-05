@@ -21,7 +21,7 @@ endif
 OUTPUT_DIR = output
 
 INCLUDE_ROOT_DIR = ../inc
-
+HEXAGON_SDK_ROOT := $(subst \,/,$(HEXAGON_SDK_ROOT))
 ifeq ($(OS),Windows_NT)
 	LIBS_BIN_DIR = $(HEXAGON_SDK_ROOT)/libs/qhl/scalar/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)
 	LIBS_HVX_BIN_DIR = ../hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)

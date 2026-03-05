@@ -17,13 +17,12 @@ VECTOR_TESTS_LOCATION = os.path.join(QHL_ROOT_LOCATION, 'vector', 'tests')
 # Q6VERSION = 'v68'
 DSP_DOMAIN = 3
 
-global executed
-executed = 'NO'
 
 # Hexagon Simulator
 DEFAULT_HEXAGON_TOOLS_ROOT = os.environ.get('DEFAULT_HEXAGON_TOOLS_ROOT')
 if os.name == 'nt':
     DEFAULT_HEXAGON_TOOLS_ROOT=DEFAULT_HEXAGON_TOOLS_ROOT.replace("/","\\")
+    HEXAGON_SDK_ROOT=HEXAGON_SDK_ROOT.replace("/","\\")
 HEXAGON_SIM = os.path.join(DEFAULT_HEXAGON_TOOLS_ROOT, "Tools", "bin", "hexagon-sim")
 
 REPORTS_DIR = 'test_results'
@@ -49,7 +48,7 @@ def set_q6version(version):
     Q6VERSION = version
     UNSIGNED_PD = 1 if Q6VERSION > 'v68' else 0
     if Q6VERSION == 'v81':
-        HEX_SIM_ARG = f"-m{Q6VERSION}na_1 --quiet"
+        HEX_SIM_ARG = f"-m{Q6VERSION}qa_1 --quiet"
     elif Q6VERSION == 'v79':
         HEX_SIM_ARG = f"-m{Q6VERSION}na_1 --quiet"
     elif Q6VERSION == 'v75':
@@ -64,7 +63,7 @@ def set_q6version(version):
         HEX_SIM_ARG = f"-m{Q6VERSION}a_1024 --quiet"
 
     if Q6VERSION == 'v81':
-        HEX_SIM_ARG_TIMING = f"-m{Q6VERSION}na_1 --timing --quiet"
+        HEX_SIM_ARG_TIMING = f"-m{Q6VERSION}qa_1 --timing --quiet"
     elif Q6VERSION == 'v79':
         HEX_SIM_ARG_TIMING = f"-m{Q6VERSION}na_1 --timing --quiet"
     elif Q6VERSION == 'v75':
@@ -144,12 +143,16 @@ def clean_build():
         sys.exit(1)
 
 def build_sources():
-    executed='YES'
     try:
         process = subprocess.run(['make', f'V={Q6VERSION}'], check=True, cwd="../vector/tests/")
     except subprocess.CalledProcessError as e:
         print(f"Error: {e}")
         sys.exit(1)
+
+def check_libs(lib):
+    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing', 'qhdsp_hvx/fft']
+    return lib in LIBS
+
 
 def run_all(is_benchmark=None):
 
@@ -173,7 +176,6 @@ def run_sub_lib(sub_lib, is_benchmark=None, sim_test=None):
     target_type= 'sim' if sim_test else 'dsp'
     for lib in ensure_list(sub_lib):
         if not lib.endswith("_hvx"): lib = lib + "_hvx"
-        build_sources()
         lib_parts = lib.split('/')
         dir_path = os.path.join(VECTOR_TESTS_LOCATION, "output", target_type, *lib_parts)
         if not os.path.isdir(dir_path):
@@ -191,8 +193,6 @@ def run_sub_lib(sub_lib, is_benchmark=None, sim_test=None):
 
 
 def run_single_test(test_name, test_type, is_benchmark):
-    if executed == 'NO':
-        build_sources();
     if not test_name.endswith(".so"):
         test_name += ".so" 
     print(f"WAIT for device on ADB")
@@ -284,9 +284,6 @@ def run_benchmark_tests_on_simulator():
 
 
 def run_single_test_on_simulator(test_name, test_type, is_benchmark=None):
-    if executed == 'NO':
-        build_sources();
-    
     # user passes bench then use sim_arg_timing
     if(is_benchmark):
         flag = HEX_SIM_ARG_TIMING

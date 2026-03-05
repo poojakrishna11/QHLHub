@@ -21,7 +21,7 @@ endif
 OUTPUT_DIR = output
 
 INCLUDE_ROOT_DIR = ../inc
-
+HEXAGON_SDK_ROOT := $(subst \,/,$(HEXAGON_SDK_ROOT))
 ifeq ($(OS),Windows_NT)
 	LIBS_BIN_DIR = ../hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)
 	GTEST_BIN_DIR = $(HEXAGON_SDK_ROOT)/utils/googletest/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)/ship
