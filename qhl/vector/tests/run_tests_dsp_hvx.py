@@ -3,6 +3,7 @@ import subprocess
 import sys
 
 DSP_OUT = '/vendor/qhl_hvx'
+sim_err_cnt_hvx=0
 
 if 'HEXAGON_SDK_ROOT' not in os.environ:
     print('SDK environment not set up')
