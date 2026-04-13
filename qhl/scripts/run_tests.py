@@ -64,7 +64,7 @@ def main():
     # set the module according to the user args passed
     module.set_q6version(options.arch_version)
 
-    # Clear failed tests files at the start of each run
+    # Clear failed_tests files at the start of each run
     failed_tests_dir = 'test_results'
     os.makedirs(failed_tests_dir, exist_ok=True)
     failed_tests_file = os.path.join(failed_tests_dir, 'failed_tests')
