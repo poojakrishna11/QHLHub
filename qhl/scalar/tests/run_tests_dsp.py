@@ -3,8 +3,6 @@ import subprocess
 import sys
 
 DSP_OUT = '/vendor/qhl'
-global executed
-executed = 'NO'
 
 if 'HEXAGON_SDK_ROOT' not in os.environ:
     print('SDK environment not set up')
@@ -47,7 +45,7 @@ def set_q6version(version):
     Q6VERSION = version
     UNSIGNED_PD = 1 if Q6VERSION > 'v68' else 0
     if Q6VERSION == 'v81':
-        HEX_SIM_ARG = f"-m{Q6VERSION}na_1 --quiet"
+        HEX_SIM_ARG = f"-m{Q6VERSION}qa_1 --quiet"
     elif Q6VERSION == 'v79':
         HEX_SIM_ARG = f"-m{Q6VERSION}na_1 --quiet"
     elif Q6VERSION == 'v75':
@@ -62,7 +60,7 @@ def set_q6version(version):
         HEX_SIM_ARG = f"-m{Q6VERSION}a_1024 --quiet"
 
     if Q6VERSION == 'v81':
-        HEX_SIM_ARG_TIMING = f"-m{Q6VERSION}na_1 --timing --quiet"
+        HEX_SIM_ARG_TIMING = f"-m{Q6VERSION}qa_1 --timing --quiet"
     elif Q6VERSION == 'v79':
         HEX_SIM_ARG_TIMING = f"-m{Q6VERSION}na_1 --timing --quiet"
     elif Q6VERSION == 'v75':
@@ -151,12 +149,15 @@ def clean_build():
             sys.exit(1)
 
 def build_sources():
-    executed = 'YES'
     try:
         process = subprocess.run(['make', f'V={Q6VERSION}'], check=True, cwd="../scalar/tests/")   # relative path from scripts/ to sources/
     except subprocess.CalledProcessError as e:
             print(f"Error: {e}")
             sys.exit(1)    
+
+def check_libs(lib):
+    LIBS = ['qhmath', 'qhblas', 'qhcomplex', 'qhdsp/filters', 'qhdsp/decimation', 'qhdsp/interpolation']
+    return lib in LIBS
 
 # Run all the sublibs on target.
 def run_all(is_benchmark=None):
@@ -175,7 +176,6 @@ def run_sub_lib(sub_lib, is_benchmark=None, sim_test=None):
     prefix= 'bench' if is_benchmark else 'test'
     target_type= 'sim' if sim_test else 'dsp'
     for lib in ensure_list(sub_lib):
-        build_sources()
         # allow subfolders like "qhdsp/filters"
         lib_parts = lib.split('/')
         dir_path = os.path.join(SCALAR_TESTS_LOCATION, "output", target_type, *lib_parts)
@@ -193,11 +193,6 @@ def run_sub_lib(sub_lib, is_benchmark=None, sim_test=None):
 
 
 def run_single_test(test_name, test_type, is_benchmark=None):
-
-    if executed == 'NO':
-        build_sources();
-    
-    
     print(f"WAIT for device on ADB")
     with open(REPORT_DSP, "a") as f:
         f.write(f"WAIT for device on ADB\n")
@@ -288,10 +283,6 @@ def run_benchmark_tests_on_simulator():
     return 0
 
 def run_single_test_on_simulator(test_name, test_type, is_benchmark=None):
-
-    if executed == 'NO':
-        build_sources();
-
     # user passes bench then use sim_arg_timing
     if(is_benchmark):
         flag = HEX_SIM_ARG_TIMING
