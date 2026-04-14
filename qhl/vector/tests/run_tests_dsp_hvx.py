@@ -78,7 +78,7 @@ def set_q6version(version):
     else:
         HEX_SIM_ARG_TIMING = f"-m{Q6VERSION}a_1024 --timing --quiet"
     global BINARY_DIR 
-    BINARY_DIR= f"hexagon_ReleaseG_{TOOLS_VERSION}_{Q6VERSION}"
+    BINARY_DIR= f"hexagon_Debug_{TOOLS_VERSION}_{Q6VERSION}"
     global VECTOR_BINARY_DIR 
     VECTOR_BINARY_DIR= os.path.join(QHL_ROOT_LOCATION, 'vector' , BINARY_DIR)
     global RUNELF_BIN 
@@ -329,12 +329,14 @@ def run_single_test_on_simulator(test_name, test_type, is_benchmark=None):
         f.write(result.stdout)
   
     if (result.returncode != 0):
+        print(f" ----- {test_name} ----- FAILED")
         sim_err_cnt_hvx += 1
         # Log failed test to file
         failed_tests_file = os.path.join('test_results', 'failed_tests_hvx')
         with open(failed_tests_file, 'a') as f:
             f.write(f"{test_name} failed at {dir_path}\n")
         return result.returncode
-
+    else:
+        print(f" ----- {test_name}  ----- PASSED")
     return 0
 
