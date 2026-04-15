@@ -324,6 +324,8 @@ def run_single_test_on_simulator(test_name, test_type, is_benchmark=None):
     cmd = f"{HEXAGON_SIM} {flag} --simulated_returnval --usefs {SCALAR_BINARY_DIR} --cosim_file {SCALAR_BINARY_DIR}/q6ss.cfg --l2tcm_base 0xd800 --subsystem_base 0xFC90 --rtos {SCALAR_BINARY_DIR}/osam.cfg {RUNELF_BIN} -- {RUN_MAIN_HEXAGON} -- {test_path} {HEXAGON_EXEC_CMD_OPTIONS}"
     print(cmd)
     result = subprocess.run(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    print("Printing result.stderr")
+    print(result.stderr)
     with open(REPORT_SIM, 'a') as f:
         f.write(result.stdout)
 
