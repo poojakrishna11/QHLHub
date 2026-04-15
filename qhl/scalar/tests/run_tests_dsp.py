@@ -191,7 +191,7 @@ def run_sub_lib(sub_lib, is_benchmark=None, sim_test=None):
                 else:
                     if os.name == 'nt':
                         lib = lib.replace("/","\\")
-                        run_single_test_on_simulator(filename, lib, is_benchmark)
+                    run_single_test_on_simulator(filename, lib, is_benchmark)
     if sim_err_cnt > 0:
         print(f"\n{sim_err_cnt} error(s) found.")
         # Print the contents of the failed tests file
