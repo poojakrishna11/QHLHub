@@ -76,7 +76,7 @@ def set_q6version(version):
         HEX_SIM_ARG_TIMING = f"-m{Q6VERSION}a_1024 --quiet"
     
     global BINARY_DIR 
-    BINARY_DIR= f"hexagon_Debug_{TOOLS_VERSION}_{Q6VERSION}"
+    BINARY_DIR= f"hexagon_ReleaseG_{TOOLS_VERSION}_{Q6VERSION}"
     global SCALAR_BINARY_DIR 
     SCALAR_BINARY_DIR= os.path.join(QHL_ROOT_LOCATION, 'scalar' , BINARY_DIR)
     global RUNELF_BIN 
