@@ -64,6 +64,16 @@ def main():
     # set the module according to the user args passed
     module.set_q6version(options.arch_version)
 
+    # Clear failed_tests files at the start of each run
+    failed_tests_dir = 'test_results'
+    os.makedirs(failed_tests_dir, exist_ok=True)
+    failed_tests_file = os.path.join(failed_tests_dir, 'failed_tests')
+    failed_tests_hvx_file = os.path.join(failed_tests_dir, 'failed_tests_hvx')
+    if os.path.exists(failed_tests_file):
+        os.remove(failed_tests_file)
+    if os.path.exists(failed_tests_hvx_file):
+        os.remove(failed_tests_hvx_file)
+
     # Arch is mandatory
     if not options.arch_version:
         print("ARCH is mandatory. Please check your flags.")

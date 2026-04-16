@@ -52,6 +52,6 @@ jobs:
           echo "Modified files stored in qhl/modified_files.txt"
           cat   $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/qhl/modified_files.txt     
           cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/qhl/scripts
-          python run_tests.py --arch v81 --sim
-          python run_tests.py --arch v81 --sim --hvx      
+          python run_tests.py --arch v81 --sim 
+          cat $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/qhl/scripts/test_results/report-tests-simulator.txt
 

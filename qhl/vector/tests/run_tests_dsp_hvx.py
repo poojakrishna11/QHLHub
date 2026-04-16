@@ -3,6 +3,7 @@ import subprocess
 import sys
 
 DSP_OUT = '/vendor/qhl_hvx'
+sim_err_cnt_hvx=0
 
 if 'HEXAGON_SDK_ROOT' not in os.environ:
     print('SDK environment not set up')
@@ -175,8 +176,8 @@ def run_sub_lib(sub_lib, is_benchmark=None, sim_test=None):
     prefix= 'bench' if is_benchmark else 'test'
     target_type= 'sim' if sim_test else 'dsp'
     for lib in ensure_list(sub_lib):
-        if not lib.endswith("_hvx"): lib = lib + "_hvx"
         lib_parts = lib.split('/')
+        if not lib_parts[0].endswith("_hvx"): lib_parts[0] = lib_parts[0] + "_hvx"
         dir_path = os.path.join(VECTOR_TESTS_LOCATION, "output", target_type, *lib_parts)
         if not os.path.isdir(dir_path):
             print(f"The {lib} library doesnt exist")
@@ -187,7 +188,25 @@ def run_sub_lib(sub_lib, is_benchmark=None, sim_test=None):
                     run_single_test(filename, lib, is_benchmark)
                 else:
                     if filename not in NOT_TO_RUN_ON_SIMULATOR:
+                        if os.name == 'nt':
+                            lib = lib.replace("/","\\")
                         run_single_test_on_simulator(filename, lib, is_benchmark)
+    if sim_err_cnt_hvx > 0:
+        print(f"\n{sim_err_cnt_hvx} error(s) found.")
+        # Print the contents of the failed tests file
+        failed_tests_file = os.path.join('test_results', 'failed_tests_hvx')
+        if os.path.exists(failed_tests_file):
+            print("\nFailed tests:")
+            print("-" * 50)
+            with open(failed_tests_file, 'r') as f:
+                for line in f:
+                    # Extract the test name from each line
+                    test_name = line.split()[0] if line.strip() else ""
+                    if test_name:
+                        print(test_name)
+            print("-" * 50)
+    else:
+        print(f"\nAll tests passed successfully!")
     return 0
 
 
@@ -284,6 +303,7 @@ def run_benchmark_tests_on_simulator():
 
 
 def run_single_test_on_simulator(test_name, test_type, is_benchmark=None):
+    global sim_err_cnt_hvx
     # user passes bench then use sim_arg_timing
     if(is_benchmark):
         flag = HEX_SIM_ARG_TIMING
@@ -300,12 +320,23 @@ def run_single_test_on_simulator(test_name, test_type, is_benchmark=None):
         f.write(f"Running {'benchmark' if is_benchmark else 'accuracy'} test for {test_name} on simulator:\n")
 
     HEXAGON_EXEC_CMD_OPTIONS=''
-    cmd = f"{HEXAGON_SIM} {flag} --simulated_returnval --usefs {VECTOR_BINARY_DIR} --cosim_file {VECTOR_BINARY_DIR}/q6ss.cfg --l2tcm_base 0xd800 --subsystem_base 0xFC90 --rtos {VECTOR_BINARY_DIR}/osam.cfg {RUNELF_BIN} -- {RUN_MAIN_HEXAGON} -- {test_path} {HEXAGON_EXEC_CMD_OPTIONS} | tee -a {REPORT_SIM}"
+    cmd = f"{HEXAGON_SIM} {flag} --simulated_returnval --usefs {VECTOR_BINARY_DIR} --cosim_file {VECTOR_BINARY_DIR}/q6ss.cfg --l2tcm_base 0xd800 --subsystem_base 0xFC90 --rtos {VECTOR_BINARY_DIR}/osam.cfg {RUNELF_BIN} -- {RUN_MAIN_HEXAGON} -- {test_path} {HEXAGON_EXEC_CMD_OPTIONS}" # | tee -a {REPORT_SIM}"
     print(cmd)
-    return_value = os.system(cmd)
-    error = check_return_value(return_value, cmd)
-    if (error != 0):
-        return error
+    result = subprocess.run(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
+	# Write to report file
+    with open(REPORT_SIM, 'a') as f:
+        f.write(result.stdout)
+  
+    if (result.returncode != 0):
+        print(f" ----- {test_name} ----- FAILED")
+        sim_err_cnt_hvx += 1
+        # Log failed test to file
+        failed_tests_file = os.path.join('test_results', 'failed_tests_hvx')
+        with open(failed_tests_file, 'a') as f:
+            f.write(f"{test_name} failed at {dir_path}\n")
+        return result.returncode
+    else:
+        print(f" ----- {test_name}  ----- PASSED")
     return 0
 
