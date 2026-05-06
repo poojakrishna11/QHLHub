@@ -151,14 +151,14 @@ def build_sources():
         sys.exit(1)
 
 def check_libs(lib):
-    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing', 'qhdsp_hvx/fft']
+    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing', 'qhdsp_hvx/fft', 'qhdsp_hvx/sparse_convolution']
     return lib in LIBS
 
 
 def run_all(is_benchmark=None):
 
     #Run the tests corresponding to below libraries
-    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing', 'qhdsp_hvx/fft']
+    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing', 'qhdsp_hvx/fft', 'qhdsp_hvx/sparse_convolution']
     run_sub_lib(LIBS, is_benchmark)
     return 0
 

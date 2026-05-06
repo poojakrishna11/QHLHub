@@ -157,13 +157,13 @@ def build_sources():
             sys.exit(1)    
 
 def check_libs(lib):
-    LIBS = ['qhmath', 'qhblas', 'qhcomplex', 'qhdsp/filters', 'qhdsp/decimation', 'qhdsp/interpolation']
+    LIBS = ['qhmath', 'qhblas', 'qhcomplex', 'qhdsp/error_correction', 'qhdsp/filters', 'qhdsp/fft', 'qhdsp/decimation', 'qhdsp/interpolation']
     return lib in LIBS
 
 # Run all the sublibs on target.
 def run_all(is_benchmark=None):
 
-    LIBS = ['qhmath', 'qhblas', 'qhcomplex', 'qhdsp/filters', 'qhdsp/decimation', 'qhdsp/interpolation']
+    LIBS = ['qhmath', 'qhblas', 'qhcomplex', 'qhdsp/error_correction', 'qhdsp/filters', 'qhdsp/fft', 'qhdsp/decimation', 'qhdsp/interpolation']
     run_sub_lib(LIBS, is_benchmark)
     return 0
 
