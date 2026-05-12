@@ -31,8 +31,14 @@ int main(void)
 
     filter_coeffs_ptr_h = *iir_coeffs_12kHz_LP_h; // as in original
 
+#ifndef SIM_RUN
     strcpy(input_file_path, "/vendor/qhl/qhdsp/decimation/test_data/inputs/sine_multitone_1s_1ch_48000_16bPCM.wav");
     strcpy(dut_file_path,   "/vendor/qhl/qhdsp/decimation/test_data/refs/sine_multitone_1s_1ch_24000_16bPCM_IIR_deci_DUT.wav");
+#else
+    strcpy(input_file_path, "../scalar/tests/qhdsp/decimation/test_data/inputs/sine_multitone_1s_1ch_48000_16bPCM.wav");
+    strcpy(dut_file_path,   "../scalar/tests/qhdsp/decimation/test_data/refs/sine_multitone_1s_1ch_24000_16bPCM_IIR_deci_DUT.wav");
+#endif
+
 
     fp_in = fopen(input_file_path, "rb");
     if (!fp_in) { printf("\nInput file doesn't exist!\n"); return -1; }

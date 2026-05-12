@@ -52,8 +52,8 @@ TEST(FIRDecimAH, Accuracy)
     strcpy(input_file_path, "/vendor/qhl/qhdsp/decimation/test_data/inputs/sine_multitone_1s_1ch_48000_16bPCM.wav");
     strcpy(ref_file_path,   "/vendor/qhl/qhdsp/decimation/test_data/refs/sine_multitone_1s_1ch_24000_16bPCM_FIR_deci_REF.wav");
 #else
-    strcpy(input_file_path, "qhdsp/decimation/test_data/inputs/sine_multitone_1s_1ch_48000_16bPCM.wav");
-    strcpy(ref_file_path,   "qhdsp/decimation/test_data/refs/sine_multitone_1s_1ch_24000_16bPCM_FIR_deci_REF.wav");
+    strcpy(input_file_path, "../scalar/tests/qhdsp/decimation/test_data/inputs/sine_multitone_1s_1ch_48000_16bPCM.wav");
+    strcpy(ref_file_path,   "../scalar/tests/qhdsp/decimation/test_data/refs/sine_multitone_1s_1ch_24000_16bPCM_FIR_deci_REF.wav");
 #endif
     fp_in = fopen(input_file_path, "rb");
     ASSERT_NE(fp_in, nullptr) << "Input file doesn't exist!";
