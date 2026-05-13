@@ -259,7 +259,7 @@ def validate_test_case_in_dictionary(content, qhl_key, expected_test_name, is_ve
         
         # Validate test name in correct domain
         domain = 'vector' if is_vector else 'scalar'
-        test_field = 'accuracy' if test_type == 'accuracy' else 'bench'
+        test_field = 'accuracy' if test_type == 'accuracy' else 'benchmark'
 
         # Check if the test name is in the correct domain and field
         expected_pattern = f"'{domain}': {{.*'{test_field}': '{expected_test_name}'"
