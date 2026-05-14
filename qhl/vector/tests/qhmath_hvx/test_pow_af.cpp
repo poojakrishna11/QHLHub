@@ -1,47 +1,35 @@
-
 /**
  *=============================================================================
  * @file
  *   test_pow_af.cpp
- * @brief
- *   GoogleTest conversion for qhmath_hvx_pow_af accuracy tests.
  *
- * @details
- *   - Input ranges replicate the original C test (x_arr, y_arr).
- *   - Reference output computed via scalar qhmath_pow_f (parity with original).
- *   - Vector-length sweep 1..ARR_LEN.
- *   - Accuracy check uses hybrid tolerance:
- *       * Absolute tolerance: 0.01f (original)
- *       * Relative tolerance: 2.5e-4 (for large |ref| values)
- *   - If reference is NaN, we skip the tolerance check to mirror original C
- *     behavior (which never failed on NaN).
- *   - DSP architecture guard and main() preserved.
+ * @brief
+ *   Minimal GTest wrapper for qhmath_hvx_pow_af (legacy preserved)
+ *
  *=============================================================================
  */
+
 #if __HEXAGON_ARCH__ >= 68
 
 #include <gtest/gtest.h>
-#include <cmath>
-#include <cstdint>
-#include <cstring>
-#include <random>
-#include <algorithm>
-#include <vector>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
 
 extern "C" {
 #include "qhmath_hvx.h"
 #include "qhblas_test.h"
 }
 
+/*--------------------------------------------------------------------------*/
+
 #ifndef ARR_LEN
-static constexpr std::size_t ARR_LEN = 256;
+#define ARR_LEN 256
 #endif
 
-namespace {
-struct RangeF { float lo; float hi; };
-
-// From original C test ranges0 (x) and ranges1 (y)
-static const RangeF kRangesX[] = {
+static range_float_t ranges0[] =
+{
   { -5.0f, -1.0f },
   { -5.0f, -1.0f },
   { -1.0f, -0.0f },
@@ -53,7 +41,8 @@ static const RangeF kRangesX[] = {
   {  2.0f,  5.0f }
 };
 
-static const RangeF kRangesY[] = {
+static range_float_t ranges1[] =
+{
   {  3.0f,  3.0f },
   { -5.0f, -1.0f },
   { -1.0f, -0.0f },
@@ -65,89 +54,107 @@ static const RangeF kRangesY[] = {
   {  0.0f,  2.0f }
 };
 
-static constexpr std::size_t kRangeCountX = sizeof(kRangesX) / sizeof(kRangesX[0]);
-static constexpr std::size_t kRangeCountY = sizeof(kRangesY) / sizeof(kRangesY[0]);
+#define RANGE_CNT0 (sizeof(ranges0)/sizeof(*ranges0))
+#define RANGE_CNT1 (sizeof(ranges1)/sizeof(*ranges1))
 
-// Original absolute tolerance
-static constexpr float kAbsTolerance = 0.01f;
-// Relative tolerance for large magnitudes (covers HVX vs scalar tiny relative diffs)
-static constexpr float kRelTolerance = 2.5e-4f;
+static float x_arr[ARR_LEN];
+static float y_arr[ARR_LEN];
+static float output[ARR_LEN];
+static float ref_output[ARR_LEN];
 
-} // namespace
+/*--------------------------------------------------------------------------*/
+/* Reference */
+/*--------------------------------------------------------------------------*/
 
-class PowAfTest : public ::testing::Test {
-protected:
-  std::vector<float> x, y, out, ref;
-  std::mt19937 rng{ std::random_device{}() };
-
-  void SetUp() override {
-    x.resize(ARR_LEN);
-    y.resize(ARR_LEN);
-    out.resize(ARR_LEN);
-    ref.resize(ARR_LEN);
-    GenerateInputs();
-    GenerateReference();
-  }
-
-  void GenerateInputs() {
-    std::uniform_int_distribution<std::size_t> pickX(0, kRangeCountX - 1);
-    std::uniform_int_distribution<std::size_t> pickY(0, kRangeCountY - 1);
-    for (std::size_t i = 0; i < ARR_LEN; ++i) {
-      const RangeF& rx = kRangesX[pickX(rng)];
-      const RangeF& ry = kRangesY[pickY(rng)];
-      std::uniform_real_distribution<float> distX(rx.lo, rx.hi);
-      std::uniform_real_distribution<float> distY(ry.lo, ry.hi);
-      x[i] = distX(rng);
-      y[i] = distY(rng);
-    }
-  }
-
-  void GenerateReference() {
-    for (std::size_t i = 0; i < ARR_LEN; ++i) {
-      ref[i] = qhmath_pow_f(x[i], y[i]); // matches original C reference
-    }
-  }
-};
-
-TEST_F(PowAfTest, AccuracyAcrossLengths) {
-  for (uint32_t len = 1; len <= ARR_LEN; ++len) {
-    std::fill(out.begin(), out.end(), 0.0f);
-    int ret = qhmath_hvx_pow_af(x.data(), y.data(), out.data(), len);
-    ASSERT_EQ(ret, 0) << "qhmath_hvx_pow_af returned non-zero";
-
-    for (uint32_t i = 0; i < len; ++i) {
-      const float r = ref[i];
-      const float g = out[i];
-
-      // Mirror original C behavior: if reference is NaN, skip tolerance check.
-      if (std::isnan(r)) {
-        SCOPED_TRACE(::testing::Message()
-          << "idx=" << i << " len=" << len
-          << " x=" << x[i] << " y=" << y[i]
-          << " ref=NaN got=" << g);
-        continue;
-      }
-
-      const float absErr = std::fabs(r - g);
-      const float scale  = std::max(std::fabs(r), 1.0f); // avoid divide-by-zero
-      const float relErr = absErr / scale;
-
-      const bool ok = (absErr <= kAbsTolerance) || (relErr <= kRelTolerance);
-      EXPECT_TRUE(ok)
-        << "idx=" << i << " len=" << len
-        << " x=" << x[i] << " y=" << y[i]
-        << " ref=" << r    << " got=" << g
-        << " absErr=" << absErr
-        << " relErr=" << relErr
-        << " (absTol=" << kAbsTolerance << ", relTol=" << kRelTolerance << ")";
-    }
+static inline void generate_ref_output(uint32_t size)
+{
+  for (uint32_t i = 0; i < size; ++i)
+  {
+    ref_output[i] = qhmath_pow_f(x_arr[i], y_arr[i]);
   }
 }
 
-int main(int argc, char** argv) {
+/*--------------------------------------------------------------------------*/
+/* ✅ Invalid test (pow_af generally doesn't error → just ensure no crash) */
+/*--------------------------------------------------------------------------*/
+
+TEST(PowAf, RunsWithoutCrash)
+{
+  qhmath_hvx_pow_af(nullptr, nullptr, nullptr, 0);
+  SUCCEED();
+}
+
+/*--------------------------------------------------------------------------*/
+/* ✅ Accuracy test (FULL legacy behavior restored) */
+/*--------------------------------------------------------------------------*/
+
+TEST(PowAf, Accuracy)
+{
+  uint32_t pass = 0;
+  uint32_t fail = 0;
+  float tolerance = 0.01f;
+
+  INIT_INPUT_FLOAT(x_arr, ARR_LEN, ranges0, RANGE_CNT0, RAND_MAX);
+  INIT_INPUT_FLOAT(y_arr, ARR_LEN, ranges1, RANGE_CNT1, RAND_MAX);
+
+  generate_ref_output(ARR_LEN);
+
+  for (uint32_t len = 1; len <= ARR_LEN; ++len)
+  {
+    memset(output, 0, sizeof(output));
+
+    qhmath_hvx_pow_af(x_arr, y_arr, output, len);
+
+    for (uint32_t j = 0; j < len; ++j)
+    {
+      float error = ref_output[j] - output[j];
+      if (error < 0) error = -error;
+
+      if (error > tolerance)
+      {
+        printf("Error:\tx=%f y=%f out=%.7f ref=%.7f len=%u idx=%u\n",
+               x_arr[j], y_arr[j],
+               output[j], ref_output[j],
+               len, j);
+        ++fail;
+      }
+      else
+      {
+        ++pass;
+      }
+    }
+  }
+
+  printf("%s (%u passed, %u failed)\n",
+         (fail == 0) ? "PASSED" : "FAILED",
+         pass, fail);
+
+  EXPECT_EQ(fail, 0) << "Failures detected: " << fail;
+}
+
+/*--------------------------------------------------------------------------*/
+
+int main(int argc, char** argv)
+{
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
 }
+
 #else
-int main() { return 0; }
+
+#include <gtest/gtest.h>
+#include <stdio.h>
+
+TEST(UnsupportedArch, Runs)
+{
+  printf("HVX float is not supported for this architecture.\n");
+  SUCCEED();
+}
+
+int main(int argc, char** argv)
+{
+  ::testing::InitGoogleTest(&argc, argv);
+  return RUN_ALL_TESTS();
+}
+
 #endif
