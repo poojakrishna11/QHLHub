@@ -584,14 +584,13 @@ This initial release of **QHL HUB** focuses on introducing the repository and he
 
 **Note:** The 'QHL Hub' would be updated on a regular basis as changes are made.
  
-In the next phase, we plan to enable contributions and expand functionality. Upcoming milestones include:
- 
-- **Contribution Guidelines**: Clear instructions for external developers to submit patches, improvements, and new kernels.
- 
-- **CI/CD Integration**: Automated builds and tests to ensure quality and consistency across contributions.
- 
+Upcoming milestones include:
+
+- **Multi-threading support**:   Enable execution of any QHL kernel across multiple threads, with the number of threads configurable by the user.
+  
 - **Extended Kernel Coverage**: Additional scalar and vector implementations for math, BLAS, DSP, and complex operations.
  
-- **Documentation Enhancements**: More examples, usage guides, and developer notes to simplify onboarding.
+- **Migration to CMake Build System** : Fully transition to a CMake-based build system across all project levels, including support for compiling individual tests independently.
  
-- **Community Engagement**: Opening discussions, issue tracking, and feature requests to gather feedback and foster collaboration.
+- **GenAI Integration** : Integrate GenAI capabilities into QHL Hub to provide an AI-assisted development and testing framework.
+- **Scalability for Next-Generation DSP Architectures** :   Add support for future ISA enhancements and leverage HLX to deliver improved performance across evolving vector engines.
