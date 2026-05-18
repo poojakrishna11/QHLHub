@@ -502,7 +502,7 @@ After building the libraries, you can run the generated binaries using the **Run
 #### 1. Create directory and set up runtime
 ```bash
 adb shell mkdir -p /vendor/qhl/qhmath
-adb shell cp -v //vendor/bin/*run_main_on_hexagon* /vendor/qhl/qhmath/
+adb shell cp -v //vendor/bin/run_main_on_hexagon /vendor/qhl/qhmath/
 adb shell chmod 777 /vendor/qhl/qhmath/run_main_on_hexagon
 ```
 #### 2. Push test binary

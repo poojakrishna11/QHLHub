@@ -1,7 +1,7 @@
 # QHL Examples
 
 This directory contains fully annotated reference templates for implementing new QHL kernels. These examples demonstrate best practices for scalar C, Hexagon assembly, HVX vectorized implementations,
-and their corresponding accuracy and benchmark tests.
+and their corresponding accuracy tests.
 
 ## Files
 
