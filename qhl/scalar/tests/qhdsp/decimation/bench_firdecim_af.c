@@ -36,8 +36,8 @@ int main(void)
     strcpy(input_file_path, "/vendor/qhl/qhdsp/decimation/test_data/inputs/sine_multitone_1s_1ch_48000_float.wav");
     strcpy(dut_file_path,   "/vendor/qhl/qhdsp/decimation/test_data/refs/sine_multitone_1s_1ch_24000_float_FIR_deci_DUT.wav");
 #else
-    strcpy(input_file_path, "qhdsp/decimation/test_data/inputs/sine_multitone_1s_1ch_48000_float.wav");
-    strcpy(dut_file_path,   "qhdsp/decimation/test_data/refs/sine_multitone_1s_1ch_24000_float_FIR_deci_DUT.wav");
+    strcpy(input_file_path, "../scalar/tests/qhdsp/decimation/test_data/inputs/sine_multitone_1s_1ch_48000_float.wav");
+    strcpy(dut_file_path,   "../scalar/tests/qhdsp/decimation/test_data/refs/sine_multitone_1s_1ch_24000_float_FIR_deci_DUT.wav");
 #endif
 
     filter_coeffs_ptr_f = fir_coeffs_12kHz_LP_64taps_f;

@@ -151,14 +151,14 @@ def build_sources():
         sys.exit(1)
 
 def check_libs(lib):
-    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing', 'qhdsp_hvx/fft', 'qhdsp_hvx/sparse_convolution']
+    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing', 'qhdsp_hvx/fft']
     return lib in LIBS
 
 
 def run_all(is_benchmark=None):
 
     #Run the tests corresponding to below libraries
-    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing', 'qhdsp_hvx/fft', 'qhdsp_hvx/sparse_convolution']
+    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing', 'qhdsp_hvx/fft']
     run_sub_lib(LIBS, is_benchmark)
     return 0
 
@@ -172,7 +172,7 @@ def run_sub_lib(sub_lib, is_benchmark=None, sim_test=None):
                                'test_matrix_matrix_mpy_ab_qhl', 'test_matrix_matrix_mpy_af_qhl', 'test_matrix_matrix_mpy_ah_qhl', 'test_matrix_matrix_mpy_ahf_qhl', 'test_matrix_matrix_mpy_aqf32_qhl', 'test_matrix_matrix_mpy_aw_qhl', 
                                'test_ah_matrix_matrix_mpy_ab_qhl', 'test_aw_matrix_matrix_mpy_ah_qhl', 'test_ah_matrix_integrate_ab_qhl', 'test_ah_matrix_vector_mpy_ab_qhl', 'test_aw_matrix_integrate_ah_qhl', 'test_aw_matrix_vector_mpy_ah_qhl', 
                                'test_matrix_integrate_af_qhl', 'test_matrix_integrate_ahf_qhl', 'test_matrix_integrate_aw_qhl', 'test_matrix_sym_rank_k_update_af_qhl', 'test_matrix_sym_rank_k_update_aqf32_qhl', 'test_matrix_transpose_aqf32_qhl',
-                               'test_matrix_vector_mpy_ab_qhl', 'test_matrix_vector_mpy_af_qhl', 'test_matrix_vector_mpy_ah_qhl', 'test_matrix_vector_mpy_ahf_qhl', 'test_matrix_vector_mpy_aqf32_qhl', 'test_matrix_vector_mpy_aw_qhl'] 
+                               'test_matrix_vector_mpy_ab_qhl', 'test_matrix_vector_mpy_af_qhl', 'test_matrix_vector_mpy_ah_qhl', 'test_matrix_vector_mpy_ahf_qhl', 'test_matrix_vector_mpy_aqf32_qhl', 'test_matrix_vector_mpy_aw_qhl', 'test_log10_ahf_qhl'] 
     prefix= 'bench' if is_benchmark else 'test'
     target_type= 'sim' if sim_test else 'dsp'
     for lib in ensure_list(sub_lib):

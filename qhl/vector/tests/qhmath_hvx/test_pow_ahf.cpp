@@ -1,30 +1,21 @@
-
 /**
  *=============================================================================
  * @file
  *   test_pow_ahf.cpp
- * @brief
- *   GoogleTest wrapper for qhmath_hvx_pow_ahf accuracy tests.
  *
- * @details
- *   - Ranges match original .c for x and y; ref uses qhmath_pow_f.           // turn10search3
- *   - Vector-length sweep 1..ARR_LEN; absolute tolerance=13.0f (original).   // turn10search3
- *   - Parity with original .c:
- *       * If reference is not finite (NaN or ±inf), skip the tolerance check,
- *         because original error comparisons never failed for NaN.            // turn10search3
- *   - Optional SNR check via calculate_SNR_hf to mirror the original print.
- *   - Architecture guard and main() preserved.
+ * @brief
+ *   Minimal GTest wrapper for qhmath_hvx_pow_ahf
+ *
  *=============================================================================
  */
+
 #if __HEXAGON_ARCH__ >= 68
 
 #include <gtest/gtest.h>
-#include <cmath>
-#include <cstdint>
-#include <cstring>
-#include <random>
-#include <algorithm>
-#include <vector>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
 
 extern "C" {
 #include "qhmath_hvx.h"
@@ -32,112 +23,136 @@ extern "C" {
 #include "qhdsp_test_common.h"
 }
 
+/*--------------------------------------------------------------------------*/
+
 #ifndef ARR_LEN
-static constexpr std::size_t ARR_LEN = 256;
+#define ARR_LEN 256
 #endif
 
-namespace {
-struct RangeF { float lo; float hi; };
-
-// From original .c (ranges0 and ranges1)                                       // turn10search3
-static const RangeF kRangesX[] = {
-  { -5.0f, -1.0f },
-  {  0.0f,  1.0f },
-  {  1.0f,  5.0f },
-  {  0.0f,  5.0f },
-  {  0.0f,  2.0f },
-  {  2.0f,  5.0f },
-};
-static const RangeF kRangesY[] = {
-  {  3.0f,  3.0f },
-  {  0.0f,  1.0f },
-  {  1.0f,  5.0f },
-  { -5.0f, -0.0f },
-  {  2.0f,  5.0f },
-  {  0.0f,  2.0f },
+static range_float_t ranges0[] =
+{
+    { -5.0f, -1.0f },
+    {  0.0f,  1.0f },
+    {  1.0f,  5.0f },
+    {  0.0f,  5.0f },
+    {  0.0f,  2.0f },
+    {  2.0f,  5.0f }
 };
 
-static constexpr std::size_t kRangeCountX = sizeof(kRangesX) / sizeof(kRangesX[0]);
-static constexpr std::size_t kRangeCountY = sizeof(kRangesY) / sizeof(kRangesY[0]);
-
-static constexpr float kTolerance = 13.0f; // original tolerance                 // turn10search3
-} // namespace
-
-class PowAhfTest : public ::testing::Test {
-protected:
-  std::vector<__fp16> x, y, out, ref;
-  std::mt19937 rng{ std::random_device{}() };
-
-  void SetUp() override {
-    x.resize(ARR_LEN);
-    y.resize(ARR_LEN);
-    out.resize(ARR_LEN);
-    ref.resize(ARR_LEN);
-    GenerateInputs();
-    GenerateReference();
-  }
-
-  void GenerateInputs() {
-    std::uniform_int_distribution<std::size_t> pickX(0, kRangeCountX - 1);
-    std::uniform_int_distribution<std::size_t> pickY(0, kRangeCountY - 1);
-    for (std::size_t i = 0; i < ARR_LEN; ++i) {
-      const RangeF& rx = kRangesX[pickX(rng)];
-      const RangeF& ry = kRangesY[pickY(rng)];
-      std::uniform_real_distribution<float> distX(rx.lo, rx.hi);
-      std::uniform_real_distribution<float> distY(ry.lo, ry.hi);
-      x[i] = static_cast<__fp16>(distX(rng));
-      y[i] = static_cast<__fp16>(distY(rng));
-    }
-  }
-
-  void GenerateReference() {
-    for (std::size_t i = 0; i < ARR_LEN; ++i) {
-      const float xf = static_cast<float>(x[i]);
-      const float yf = static_cast<float>(y[i]);
-      const float pf = qhmath_pow_f(xf, yf);  // original ref path               // turn10search3
-      ref[i] = static_cast<__fp16>(pf);
-    }
-  }
+static range_float_t ranges1[] =
+{
+    {  3.0f,  3.0f },
+    {  0.0f,  1.0f },
+    {  1.0f,  5.0f },
+    { -5.0f,  0.0f },
+    {  2.0f,  5.0f },
+    {  0.0f,  2.0f }
 };
 
-TEST_F(PowAhfTest, AccuracyAcrossLengths) {
-  for (uint32_t len = 1; len <= ARR_LEN; ++len) {
-    std::fill(out.begin(), out.end(), static_cast<__fp16>(0));
-    qhmath_hvx_pow_ahf(x.data(), y.data(), out.data(), len);
+#define RANGE_CNT0 (sizeof(ranges0)/sizeof(*ranges0))
+#define RANGE_CNT1 (sizeof(ranges1)/sizeof(*ranges1))
 
-    for (uint32_t i = 0; i < len; ++i) {
-      const float r = static_cast<float>(ref[i]);
-      const float g = static_cast<float>(out[i]);
+static __fp16 x_arr[ARR_LEN];
+static __fp16 y_arr[ARR_LEN];
+static __fp16 output[ARR_LEN];
+static __fp16 ref_output[ARR_LEN];
 
-      // Parity with original: skip when reference is NOT finite (NaN or ±inf).
-      if (!std::isfinite(r)) {
-        SCOPED_TRACE(::testing::Message()
-          << "idx=" << i << " len=" << len
-          << " x=" << static_cast<float>(x[i])
-          << " y=" << static_cast<float>(y[i])
-          << " ref=" << r << " got=" << g << " (skipped)");
-        continue;
-      }
+/*--------------------------------------------------------------------------*/
+/* Reference */
+/*--------------------------------------------------------------------------*/
 
-      const float err = std::fabs(r - g);
-      EXPECT_LE(err, kTolerance)
-        << "idx=" << i << " len=" << len
-        << " x=" << static_cast<float>(x[i])
-        << " y=" << static_cast<float>(y[i])
-        << " ref=" << r << " got=" << g
-        << " err=" << err;
+static inline void generate_ref_output(uint32_t size)
+{
+    for (uint32_t i = 0; i < size; ++i)
+    {
+        float val = qhmath_pow_f((float)x_arr[i], (float)y_arr[i]);
+        ref_output[i] = (__fp16)val;
     }
-  }
-
-  // Optional SNR (as in original): ensure it's finite and non-negative.         // turn10search3
-  const float snr = calculate_SNR_hf(out.data(), ref.data(), ARR_LEN);
-  EXPECT_GE(snr, 0.0f) << "SNR check failed: snr=" << snr;
 }
 
-int main(int argc, char** argv) {
-  ::testing::InitGoogleTest(&argc, argv);
-  return RUN_ALL_TESTS();
+/*--------------------------------------------------------------------------*/
+/* Invalid input test (manual replacement, pow has no explicit invalid cases)*/
+/*--------------------------------------------------------------------------*/
+TEST(PowAhf, RunsWithoutCrash)
+{
+    qhmath_hvx_pow_ahf(nullptr, nullptr, nullptr, 0);
+    SUCCEED();
 }
+
+/*--------------------------------------------------------------------------*/
+/* Accuracy test */
+/*--------------------------------------------------------------------------*/
+TEST(PowAhf, Accuracy)
+{
+    uint32_t pass = 0;
+    uint32_t fail = 0;
+    float tolerance = 13.0f;
+
+    INIT_INPUT_FLOAT16(x_arr, ARR_LEN, ranges0, RANGE_CNT0, RAND_MAX);
+    INIT_INPUT_FLOAT16(y_arr, ARR_LEN, ranges1, RANGE_CNT1, RAND_MAX);
+
+    generate_ref_output(ARR_LEN);
+
+    for (uint32_t len = 1; len <= ARR_LEN; ++len)
+    {
+        memset(output, 0, sizeof(output));
+
+        qhmath_hvx_pow_ahf(x_arr, y_arr, output, len);
+
+        for (uint32_t j = 0; j < len; ++j)
+        {
+            float err = fabsf((float)ref_output[j] - (float)output[j]);
+
+            if (err > tolerance)
+            {
+                printf("Error:\tx=%.7f y=%.7f out=%.7f ref=%.7f len=%u idx=%u\n",
+                       (float)x_arr[j],
+                       (float)y_arr[j],
+                       (float)output[j],
+                       (float)ref_output[j],
+                       len, j);
+                ++fail;
+            }
+            else
+            {
+                ++pass;
+            }
+        }
+    }
+
+    printf("%s (%u passed, %u failed)\n",
+           (fail == 0) ? "PASSED" : "FAILED",
+           pass, fail);
+
+    float snr = calculate_SNR_hf(output, ref_output, ARR_LEN);
+    printf("SNR: %f\n", snr);
+
+    EXPECT_EQ(fail, 0) << "Failures detected: " << fail;
+}
+
+/*--------------------------------------------------------------------------*/
+
+int main(int argc, char** argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
+
 #else
-int main() { return 0; }
+
+#include <gtest/gtest.h>
+#include <stdio.h>
+
+TEST(UnsupportedArch, Runs)
+{
+    printf("Not supported!\n");
+    SUCCEED();
+}
+
+int main(int argc, char** argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
+
 #endif

@@ -35,8 +35,8 @@ int main(void)
     strcpy(input_file_path, "/vendor/qhl/qhdsp/interpolation/test_data/inputs/sine_multitone_1s_1ch_48000_float.wav");
     strcpy(ref_file_path,   "/vendor/qhl/qhdsp/interpolation/test_data/refs/sine_multitone_1s_1ch_96000_float_IIR_interp_REF.wav");
 #else
-    strcpy(input_file_path, "qhdsp/interpolation/test_data/inputs/sine_multitone_1s_1ch_48000_float.wav");
-    strcpy(ref_file_path,   "qhdsp/interpolation/test_data/refs/sine_multitone_1s_1ch_96000_float_IIR_interp_REF.wav");
+    strcpy(input_file_path, "../scalar/tests/qhdsp/interpolation/test_data/inputs/sine_multitone_1s_1ch_48000_float.wav");
+    strcpy(ref_file_path,   "../scalar/tests/qhdsp/interpolation/test_data/refs/sine_multitone_1s_1ch_96000_float_IIR_interp_REF.wav");
 #endif
 
     fp_in = fopen(input_file_path, "rb");
