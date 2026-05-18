@@ -266,8 +266,8 @@ def validate_test_case_in_dictionary(content, qhl_key, expected_test_name, is_ve
         if not re.search(expected_pattern, entry, re.DOTALL):
             return True, False, f"Test name '{expected_test_name}' not found in '{domain}':'{test_field}' field"
 
-        # # Special case: If both scalar and vector tests exist (both are not None),
-        # # the lib should be the scalar library
+        # Special case: If both scalar and vector tests exist (both are not None),
+        # the lib should be the scalar library
         # if opposite_match and not opposite_has_none:
         # Regex patterns for scalar and vector accuracy/benchmark
         scalar_accuracy_pattern = f"'scalar':\\s*{{[^}}]*'accuracy':\\s*'([^']+)'"
