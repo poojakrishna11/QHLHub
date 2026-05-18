@@ -266,19 +266,24 @@ def validate_test_case_in_dictionary(content, qhl_key, expected_test_name, is_ve
         if not re.search(expected_pattern, entry, re.DOTALL):
             return True, False, f"Test name '{expected_test_name}' not found in '{domain}':'{test_field}' field"
 
-        # Check if both scalar and vector have non-None entries for this test type
-        opposite_domain = 'scalar' if is_vector else 'vector'
-        # Pattern to match a quoted string (not None) in the opposite domain
-        opposite_pattern = f"'{opposite_domain}':\\s*{{[^}}]*'{test_field}':\\s*'([^']+)'"
-        opposite_match = re.search(opposite_pattern, entry, re.DOTALL)
-        
-        # Also check if opposite domain has None explicitly
-        opposite_none_pattern = f"'{opposite_domain}':\\s*{{[^}}]*'{test_field}':\\s*None"
-        opposite_has_none = re.search(opposite_none_pattern, entry, re.DOTALL)
-        
         # Special case: If both scalar and vector tests exist (both are not None),
         # the lib should be the scalar library
-        if opposite_match and not opposite_has_none:
+        # if opposite_match and not opposite_has_none:
+        # Regex patterns for scalar and vector accuracy/benchmark
+        scalar_accuracy_pattern = f"'scalar':\\s*{{[^}}]*'accuracy':\\s*'([^']+)'"
+        scalar_benchmark_pattern = f"'scalar':\\s*{{[^}}]*'benchmark':\\s*'([^']+)'"
+        vector_accuracy_pattern = f"'vector':\\s*{{[^}}]*'accuracy':\\s*'([^']+)'"
+        vector_benchmark_pattern = f"'vector':\\s*{{[^}}]*'benchmark':\\s*'([^']+)'"
+
+        scalar_accuracy_match = re.search(scalar_accuracy_pattern, entry, re.DOTALL)
+        scalar_benchmark_match = re.search(scalar_benchmark_pattern, entry, re.DOTALL)
+        vector_accuracy_match = re.search(vector_accuracy_pattern, entry, re.DOTALL)
+        vector_benchmark_match = re.search(vector_benchmark_pattern, entry, re.DOTALL)
+
+        # Generic rule: if scalar has at least one non-None entry (accuracy or benchmark)
+        # AND vector has at least one non-None entry (accuracy or benchmark),
+        # then lib must be scalar (without _hvx suffix).
+        if (scalar_accuracy_match or scalar_benchmark_match) and (vector_accuracy_match or vector_benchmark_match):        
             # Both domains have non-None tests - this is the special case
             # In this case, the lib should be the scalar version (without _hvx suffix)
             scalar_lib = lib_name.replace('_hvx', '')
