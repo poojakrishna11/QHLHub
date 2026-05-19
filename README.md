@@ -580,8 +580,6 @@ Usage of the Script is as follows, which is displayed by using the -h option
 
 ### Roadmap
 
-This initial release of **QHL HUB** focuses on introducing the repository and helping users get familiar with the scalar and vector kernels. At this stage, contributions are not yet enabled — the repo is being advertised to provide visibility and allow exploration.
-
 **Note:** The 'QHL Hub' would be updated on a regular basis as changes are made.
  
 Upcoming milestones include:
