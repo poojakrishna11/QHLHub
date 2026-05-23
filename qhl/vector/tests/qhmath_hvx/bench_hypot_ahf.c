@@ -17,7 +17,7 @@ Copyright (c) 2020 Qualcomm Technologies Incorporated.
 All Rights Reserved. Qualcomm Proprietary and Confidential.
 =============================================================================**/
 
-#if __HEXAGON_ARCH__ >= 68
+#if __HEXAGON_ARCH__ >= 68 && __HEXAGON_ARCH__ < 79
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -70,11 +70,11 @@ int main(void)
     return 0;
 }
 
-#else /* __HEXAGON_ARCH__ >= 68 */
+#else /* __HEXAGON_ARCH__ >= 68 && __HEXAGON_ARCH__ < 79 */
 #include <stdio.h>
 int main()
 {
     printf("Not supported!\n");
     return 0;
 }
-#endif /* __HEXAGON_ARCH__ >= 68 */
+#endif /* __HEXAGON_ARCH__ >= 68 && __HEXAGON_ARCH__ < 79 */

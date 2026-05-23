@@ -27,7 +27,7 @@
  *
  *=============================================================================
  */
-#if __HEXAGON_ARCH__ >= 68
+#if __HEXAGON_ARCH__ >= 68 && __HEXAGON_ARCH__ < 79
 #include <gtest/gtest.h>
 #include <cstdint>
 #include <vector>

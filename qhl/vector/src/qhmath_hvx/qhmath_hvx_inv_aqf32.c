@@ -415,4 +415,4 @@ int32_t qhmath_hvx_inv_aqf32(
     return 0;
 }
 
-#endif /* __HVX_ARCH__ >= 68  && __HVX_ARCH__ < 79 */
+#endif /* __HVX_ARCH__ >= 68 && __HVX_ARCH__ < 79 */

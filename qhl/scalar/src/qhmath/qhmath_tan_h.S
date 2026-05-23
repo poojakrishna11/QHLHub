@@ -4,13 +4,13 @@
 
 @brief
     Computes the tangent of 16-bit fixed-point argument.
-
+    
     Function is implemented using 9th order polynomial approximation:
     y = 1 + T1*x + T2*x^3 + T3*x^5 + T4*x^7 + T5*x^9
     for input angle range [0,pi/4] and 1/y for range (pi/4, pi/2)
 
     Function prototype
-
+    
         int16_t qhmath_tan_h(int16_t input_angle)
 
     Reference C code
@@ -146,55 +146,49 @@ qhmath_tan_h:
     allocframe(#8)
 }
 
-//Quadrant normalization
-.L_check_quadrant:
+.L_check_2_3_quadrant:
 {
-    sign      = #0
-    inverse   = #false
-    reg_pi    = #pi
+    inverse = #false
+    reg_pi = #pi
     abs_angle = r0
 }
 {
     p0 = cmp.gt(r0, #pi_2)
-    if (!p0.new) jump:t .L_quadrant_done   // 1st quadrant
-}
-{
-    p0 = cmp.gt(r0, reg_3pi_2)
-    if (!p0.new) jump:t .L_2_3_quadrant    // 2nd,3rd quadrant
+    p0 = cmp.lt(r0, reg_3pi_2)
+    if (p0.new) jump:t .L_2_3_quadrant
 }
 
-//4th quadrant
-.L_4th_quadrant:
+.L_check_4_quadrant:
 {
-    sign      = #negative
+    p0 = cmp.gt(r0, #pi3_2)
+    if (p0.new) jump:nt .L_4_quadrant
+}
+{
+    jump .L_determine_octant
+}
+
+.L_4_quadrant:
+{
+    sign = #negative
     abs_angle = sub(#pi2, r0)
-    jump .L_quadrant_done
+    jump .L_determine_octant
 }
 
-//2nd,3rd quadrant
 .L_2_3_quadrant:
 {
-    sign = sub(r0, reg_pi)
+    sign = sub(r0,r13)
 }
 {
     abs_angle = abs(sign)
 }
 
-//Angle is now in [0, pi/2]
-.L_quadrant_done:
-{
-    //exact singularity: tan(pi/2)
-    p0 = cmp.eq(abs_angle, #pi_2)
-    if (p0.new) jump:t .L_out_of_range
-}
-
-//Octant reduction / inversion decision
+.L_determine_octant:
 {
     p0 = cmp.gt(abs_angle, #pi_4)
     abs_angle_inv = sub(#pi_2, abs_angle)
 }
 {
-    if (!p0) jump:t .L_poly //no inversion
+    if (!p0) jump:t .L_poly
 }
 
 .L_prepare_inverse:
@@ -202,20 +196,16 @@ qhmath_tan_h:
     abs_angle = abs_angle_inv
     inverse = #true
     p0 = cmp.lt(abs_angle_inv,inf_range_reg)
-    if (p0.new) jump:t .L_saturate
-}
-{
-    jump .L_poly
+    if (!p0.new) jump:t .L_poly
 }
 
-//Saturation for near-pi/2
-.L_saturate:
+.L_out_of_range:
 {
-    r0 = #32767
-    jump .L_check_sign
+    r0 = sxth(r2)
+    dealloc_return
 }
 
-//Calculating polynomial of 9th order
+    /* Calculating polynomial of 9th order */
 .L_poly:
 {
     r2 = sxth(abs_angle)
@@ -260,7 +250,6 @@ qhmath_tan_h:
     p0 = cmp.eq(inverse, #true)
     if (!p0.new) jump:t .L_sht_q9
 }
-//Apply inversion
 .L_apply_inverse:
 {
     sht_reg = #23
@@ -273,12 +262,10 @@ qhmath_tan_h:
     r0 = asr(r0,r2)
     jump .L_check_sign
 }
-//Final scaling to Q9
 .L_sht_q9:
 {
     r0 = asr(r0, #5)
 }
-//Restore sign
 .L_check_sign:
 {
     neg_result = neg(r0)
@@ -288,15 +275,9 @@ qhmath_tan_h:
 {
     r0 = neg_result
 }
-
 .L_ret:
 {
     dealloc_return
 }
 
-.L_out_of_range:
-{
-    r0 = sxth(r2)
-    dealloc_return
-}
     .size  qhmath_tan_h, .-qhmath_tan_h

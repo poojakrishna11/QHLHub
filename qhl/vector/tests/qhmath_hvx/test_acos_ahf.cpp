@@ -1,5 +1,5 @@
 
-#if __HEXAGON_ARCH__ >= 68
+#if __HEXAGON_ARCH__ >= 68 && __HEXAGON_ARCH__ < 79
 
 /**
  * GoogleTest for qhmath_hvx_acos_ahf (DSP-safe)
