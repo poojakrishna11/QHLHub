@@ -7,13 +7,12 @@ Usage:
 
 Example:
     python verify_test_cases.py modified_files.txt
-    python verify_test_cases.py modified_files.txt
 
 The modified_file should contain a list of changed files (one per line).
 This script will:
 1. Parse the modified file to find test case files
 2. Validate that corresponding entries exist in dictionary_kernels.py
-3. Output JSON configuration showing scalar/vector test cases and their libraries
+3. Output JSON configuration showing which libraries have modified tests
 """
 
 import os
@@ -23,53 +22,41 @@ import re
 import json
 from pathlib import Path
 
-# Valid directory patterns (for paths from modified_files.txt)
-# Including subdirectories for qhdsp and qhdsp_hvx
+# Valid directory patterns for the unified tests/ folder structure.
+# libs/qhl/tests/<lib>/  — no scalar/vector separation.
+# qhdsp subfolders cover what was previously split across qhdsp/ and qhdsp_hvx/.
 VALID_PATH_PATTERNS = [
-    "scalar/tests/qhblas",
-    "scalar/tests/qhcomplex",
-    "scalar/tests/qhdsp/common",
-    "scalar/tests/qhdsp/decimation",
-    "scalar/tests/qhdsp/error_correction",
-    "scalar/tests/qhdsp/fft",
-    "scalar/tests/qhdsp/filters",
-    "scalar/tests/qhdsp/internal",
-    "scalar/tests/qhdsp/interpolation",
-    "scalar/tests/qhdsp",  # Keep base path for backward compatibility
-    "scalar/tests/qhmath",
-    "vector/tests/qhmath_hvx",
-    "vector/tests/qhblas_hvx",
-    "vector/tests/qhdsp_hvx/fft",
-    "vector/tests/qhdsp_hvx/filters",
-    "vector/tests/qhdsp_hvx/image_processing",
-    "vector/tests/qhdsp_hvx/lms",
-    "vector/tests/qhdsp_hvx/sparse_convolution",
-    "vector/tests/qhdsp_hvx"  # Keep base path for backward compatibility
+    "tests/qhblas",
+    "tests/qhcomplex",
+    "tests/qhdsp/decimation",
+    "tests/qhdsp/error_correction",
+    "tests/qhdsp/fft",
+    "tests/qhdsp/filters",
+    "tests/qhdsp/image_processing",
+    "tests/qhdsp/interpolation",
+    "tests/qhdsp/lms",
+    "tests/qhdsp/sparse_convolution",
+    "tests/qhdsp",   # base path for backward compatibility
+    "tests/qhmath",
 ]
 
-# Library mapping based on directory pattern
-# Maps test directory paths to their corresponding library names (with subdirectories)
+# Maps test directory path fragment to the library name used in dictionary_kernels.py.
+# All lib names are without _hvx, matching the flat dict entries.
 LIB_MAPPING = {
-    "scalar/tests/qhblas": "qhblas",
-    "scalar/tests/qhcomplex": "qhcomplex",
-    "scalar/tests/qhdsp/common": "qhdsp/common",
-    "scalar/tests/qhdsp/decimation": "qhdsp/decimation",
-    "scalar/tests/qhdsp/error_correction": "qhdsp/error_correction",
-    "scalar/tests/qhdsp/fft": "qhdsp/fft",
-    "scalar/tests/qhdsp/filters": "qhdsp/filters",
-    "scalar/tests/qhdsp/internal": "qhdsp/internal",
-    "scalar/tests/qhdsp/interpolation": "qhdsp/interpolation",
-    "scalar/tests/qhdsp": "qhdsp",
-    "scalar/tests/qhmath": "qhmath",
-    "vector/tests/qhmath_hvx": "qhmath_hvx",
-    "vector/tests/qhblas_hvx": "qhblas_hvx",
-    "vector/tests/qhdsp_hvx/fft": "qhdsp_hvx/fft",
-    "vector/tests/qhdsp_hvx/filters": "qhdsp_hvx/filters",
-    "vector/tests/qhdsp_hvx/image_processing": "qhdsp_hvx/image_processing",
-    "vector/tests/qhdsp_hvx/lms": "qhdsp_hvx/lms",
-    "vector/tests/qhdsp_hvx/sparse_convolution": "qhdsp_hvx/sparse_convolution",
-    "vector/tests/qhdsp_hvx": "qhdsp_hvx"
+    "tests/qhblas": "qhblas",
+    "tests/qhcomplex": "qhcomplex",
+    "tests/qhdsp/decimation": "qhdsp/decimation",
+    "tests/qhdsp/error_correction": "qhdsp/error_correction",
+    "tests/qhdsp/fft": "qhdsp/fft",
+    "tests/qhdsp/filters": "qhdsp/filters",
+    "tests/qhdsp/image_processing": "qhdsp/image_processing",
+    "tests/qhdsp/interpolation": "qhdsp/interpolation",
+    "tests/qhdsp/lms": "qhdsp/lms",
+    "tests/qhdsp/sparse_convolution": "qhdsp/sparse_convolution",
+    "tests/qhdsp": "qhdsp",
+    "tests/qhmath": "qhmath",
 }
+
 
 def parse_modified_file(modified_file_path):
     """
@@ -107,16 +94,18 @@ def parse_modified_file(modified_file_path):
             file_name = os.path.basename(normalized_path)
             if (file_name.startswith('test_') or file_name.startswith('bench_')) and \
                (file_name.endswith('.c') or file_name.endswith('.cpp')):
-                # Convert to relative path from scripts folder
+                # Convert to relative path from scripts/ folder.
+                # Incoming paths are expected to start with 'qhl/'
+                # e.g. qhl/tests/qhmath/test_abs_af.cpp
                 if normalized_path.startswith('qhl/'):
-                    # Remove 'qhl/' prefix and add '../' to make it relative to scripts folder
+                    # Remove 'qhl/' prefix and add '../' to make it relative to scripts/
                     relative_path = '../' + normalized_path[4:]
                     test_files.append(relative_path)
                 else:
-                    # If path doesn't start with 'qhl/', try to use it as is
                     test_files.append(normalized_path)
 
     return test_files, dict_modified
+
 
 def validate_file_path(file_path):
     """
@@ -128,14 +117,11 @@ def validate_file_path(file_path):
     Returns:
         tuple: (is_valid, directory_type, lib_name)
     """
-    # Normalize path separators
     normalized_path = file_path.replace('\\', '/')
 
-    # Check against valid path patterns
+    # Match against valid path patterns (more specific patterns listed first)
     for pattern in VALID_PATH_PATTERNS:
-        # For paths from modified_files.txt, check if the pattern is contained in the path
         if pattern in normalized_path:
-            # Find the matching directory type for relative path construction
             if normalized_path.startswith('../'):
                 directory_type = '../' + pattern
             else:
@@ -143,6 +129,7 @@ def validate_file_path(file_path):
             return True, directory_type, LIB_MAPPING[pattern]
 
     return False, None, None
+
 
 def validate_file_name(file_name):
     """
@@ -155,44 +142,38 @@ def validate_file_name(file_name):
         tuple: (is_valid, test_type, function_name)
     """
     if file_name.startswith('bench_'):
-        # Remove 'bench_' prefix and file extension
         function_name = re.sub(r'^bench_', '', file_name)
         function_name = re.sub(r'\.(c|cpp)$', '', function_name)
         return True, 'benchmark', function_name
     elif file_name.startswith('test_'):
-        # Remove 'test_' prefix and file extension
         function_name = re.sub(r'^test_', '', file_name)
         function_name = re.sub(r'\.(c|cpp)$', '', function_name)
         return True, 'accuracy', function_name
 
     return False, None, None
 
-def generate_expected_test_case(function_name, lib_name, directory_type, test_type):
+
+def generate_expected_test_case(function_name, lib_name, test_type):
     """
-    Generate expected test case entry for validation.
+    Generate expected test case entry for validation against the flat dictionary.
 
     Args:
-        function_name (str): Function name extracted from file
-        lib_name (str): Library name based on directory
-        directory_type (str): Directory path type
+        function_name (str): Function name extracted from file (e.g. 'abs_af')
+        lib_name (str): Library name based on directory (e.g. 'qhmath')
         test_type (str): 'accuracy' or 'benchmark'
 
     Returns:
-        tuple: (qhl_key, expected_test_name, is_vector)
+        tuple: (qhl_key, expected_test_name)
     """
-    # Create the qhl_ prefixed key
     qhl_key = f'qhl_{function_name}'
 
-    # Determine if it's scalar or vector based on directory
-    is_vector = 'vector/' in directory_type
-
-    # Generate expected test name
     if test_type == 'accuracy':
         expected_test_name = f'test_{function_name}_qhl'
-    else:  # benchmark
+    else:
         expected_test_name = f'bench_{function_name}_qhl'
 
-    return qhl_key, expected_test_name, is_vector, lib_name
+    return qhl_key, expected_test_name
+
 
 def read_dictionary_kernels():
     """
@@ -210,33 +191,29 @@ def read_dictionary_kernels():
     with open(dict_file_path, 'r') as f:
         return f.read()
 
-def validate_test_case_in_dictionary(content, qhl_key, expected_test_name, is_vector, lib_name, test_type):
+
+def validate_test_case_in_dictionary(content, qhl_key, expected_test_name, lib_name, test_type):
     """
-    Validate if a test case exists in the dictionary with correct format.
+    Validate if a test case exists in the dictionary with the correct format.
 
     Args:
         content (str): Dictionary file content
-        qhl_key (str): Test case key (e.g., 'qhl_abc_f')
-        expected_test_name (str): Expected test name (e.g., 'test_abc_f_qhl')
-        is_vector (bool): Whether this is a vector test
-        lib_name (str): Expected library name
+        qhl_key (str): Test case key (e.g. 'qhl_abs_af')
+        expected_test_name (str): Expected test name (e.g. 'test_abs_af_qhl')
+        lib_name (str): Expected library name (e.g. 'qhmath')
         test_type (str): 'accuracy' or 'benchmark'
 
     Returns:
         tuple: (exists, is_correct_format, error_message)
     """
-    # Check if the key exists
     key_pattern = f"'{qhl_key}':"
     if key_pattern not in content:
         return False, False, f"Test case key '{qhl_key}' not found in dictionary"
 
-    # Extract the test case entry
     try:
-        # Find the entry for this key
+        # Extract the entry for this key
         key_index = content.find(key_pattern)
-        # Find the closing braces for this entry
         brace_count = 0
-        entry_start = key_index
         entry_end = key_index
 
         for i in range(key_index, len(content)):
@@ -248,82 +225,48 @@ def validate_test_case_in_dictionary(content, qhl_key, expected_test_name, is_ve
                     entry_end = i + 1
                     break
 
-        entry = content[entry_start:entry_end]
+        entry = content[key_index:entry_end]
 
-        # Extract the library from the entry
+        # --- Validate 'lib' field ---
         lib_match = re.search(r"'lib':\s*'([^']+)'", entry)
         if not lib_match:
             return True, False, "Could not find 'lib' field in entry"
-        
+
         actual_lib = lib_match.group(1)
-        
-        # Validate test name in correct domain
-        domain = 'vector' if is_vector else 'scalar'
+        if actual_lib != lib_name:
+            return True, False, (
+                f"Incorrect library. Expected '{lib_name}' but found '{actual_lib}'"
+            )
+
+        # --- Validate accuracy/benchmark field (flat format) ---
         test_field = 'accuracy' if test_type == 'accuracy' else 'benchmark'
-
-        # Check if the test name is in the correct domain and field
-        expected_pattern = f"'{domain}': {{.*'{test_field}': '{expected_test_name}'"
-        if not re.search(expected_pattern, entry, re.DOTALL):
-            return True, False, f"Test name '{expected_test_name}' not found in '{domain}':'{test_field}' field"
-
-        # Special case: If both scalar and vector tests exist (both are not None),
-        # the lib should be the scalar library
-        # if opposite_match and not opposite_has_none:
-        # Regex patterns for scalar and vector accuracy/benchmark
-        scalar_accuracy_pattern = f"'scalar':\\s*{{[^}}]*'accuracy':\\s*'([^']+)'"
-        scalar_benchmark_pattern = f"'scalar':\\s*{{[^}}]*'benchmark':\\s*'([^']+)'"
-        vector_accuracy_pattern = f"'vector':\\s*{{[^}}]*'accuracy':\\s*'([^']+)'"
-        vector_benchmark_pattern = f"'vector':\\s*{{[^}}]*'benchmark':\\s*'([^']+)'"
-
-        scalar_accuracy_match = re.search(scalar_accuracy_pattern, entry, re.DOTALL)
-        scalar_benchmark_match = re.search(scalar_benchmark_pattern, entry, re.DOTALL)
-        vector_accuracy_match = re.search(vector_accuracy_pattern, entry, re.DOTALL)
-        vector_benchmark_match = re.search(vector_benchmark_pattern, entry, re.DOTALL)
-
-        # Generic rule: if scalar has at least one non-None entry (accuracy or benchmark)
-        # AND vector has at least one non-None entry (accuracy or benchmark),
-        # then lib must be scalar (without _hvx suffix).
-        if (scalar_accuracy_match or scalar_benchmark_match) and (vector_accuracy_match or vector_benchmark_match):        
-            # Both domains have non-None tests - this is the special case
-            # In this case, the lib should be the scalar version (without _hvx suffix)
-            scalar_lib = lib_name.replace('_hvx', '')
-            # Check if actual_lib starts with scalar_lib (to handle subdirectories)
-            if not actual_lib.startswith(scalar_lib):
-                return True, False, f"When both scalar and vector tests exist, lib should start with '{scalar_lib}' but found '{actual_lib}'"
-        else:
-            # Normal case: only one domain has tests (the other has None)
-            # Validate library matches expected (allowing for subdirectories)
-            # The actual_lib should start with the expected lib_name
-            if not actual_lib.startswith(lib_name):
-                return True, False, f"Incorrect library. Expected '{lib_name}' (or subdirectory) but found '{actual_lib}'"
+        field_pattern = rf"'{test_field}':\s*'{re.escape(expected_test_name)}'"
+        if not re.search(field_pattern, entry):
+            return True, False, (
+                f"'{test_field}' value '{expected_test_name}' not found in entry"
+            )
 
         return True, True, None
 
     except Exception as e:
         return True, False, f"Error parsing entry: {str(e)}"
 
-def generate_output_json(scalar_libs, hvx_libs):
+
+def generate_output_json(libs):
     """
     Generate the output JSON configuration.
 
     Args:
-        scalar_libs (set): Set of scalar library names
-        hvx_libs (set): Set of HVX library names
+        libs (set): Set of library names that have modified test files
 
     Returns:
         dict: Configuration dictionary
     """
-    output = {
-        "scalar": {
-            "enabled": len(scalar_libs) > 0,
-            "libs": sorted(list(scalar_libs))
-        },
-        "hvx": {
-            "enabled": len(hvx_libs) > 0,
-            "libs": sorted(list(hvx_libs))
-        }
+    return {
+        "enabled": len(libs) > 0,
+        "libs": sorted(list(libs))
     }
-    return output
+
 
 def main():
     parser = argparse.ArgumentParser(
@@ -342,7 +285,7 @@ def main():
     print("QHL Test Case Validation Script")
     print("=" * 50)
 
-    # Parse modified_files.txt file to get test files and check if dictionary is modified
+    # Parse modified_files.txt
     print(f"\nParsing modified file: {args.modified_file}")
     test_files, dict_modified = parse_modified_file(args.modified_file)
 
@@ -352,7 +295,6 @@ def main():
 
     print(f"Found {len(test_files)} test files in modified_files.txt")
 
-    # Note if dictionary_kernels.py is modified (informational only)
     if dict_modified:
         print("dictionary_kernels.py is in the modified files list")
     else:
@@ -365,20 +307,17 @@ def main():
     for file_path in test_files:
         print(f"\nValidating: {file_path}")
 
-        # Check if file exists
         if not os.path.exists(file_path):
             print(f"  File does not exist: {file_path}")
             validation_errors.append(f"File does not exist: {file_path}")
             continue
 
-        # Validate directory path
         is_valid_path, directory_type, lib_name = validate_file_path(file_path)
         if not is_valid_path:
             print(f"  Invalid directory path: {file_path}")
             print(f"    Must be in one of: {', '.join(VALID_PATH_PATTERNS)}")
             continue
 
-        # Validate file name
         file_name = os.path.basename(file_path)
         is_valid_name, test_type, function_name = validate_file_name(file_name)
         if not is_valid_name:
@@ -416,29 +355,25 @@ def main():
     print("VALIDATING TEST CASES IN DICTIONARY")
     print("=" * 50)
 
-    scalar_libs = set()
-    hvx_libs = set()
+    affected_libs = set()
 
     for file_info in valid_files:
-        qhl_key, expected_test_name, is_vector, lib_name = generate_expected_test_case(
+        qhl_key, expected_test_name = generate_expected_test_case(
             file_info['function_name'],
             file_info['lib_name'],
-            file_info['directory_type'],
             file_info['test_type']
         )
 
         print(f"\nValidating: {qhl_key}")
         print(f"  Expected test name: {expected_test_name}")
-        print(f"  Domain: {'vector' if is_vector else 'scalar'}")
-        print(f"  Library: {lib_name}")
+        print(f"  Library: {file_info['lib_name']}")
         print(f"  Type: {file_info['test_type']}")
 
         exists, is_correct, error_msg = validate_test_case_in_dictionary(
             dict_content,
             qhl_key,
             expected_test_name,
-            is_vector,
-            lib_name,
+            file_info['lib_name'],
             file_info['test_type']
         )
 
@@ -450,11 +385,7 @@ def main():
             validation_errors.append(f"{qhl_key}: {error_msg}")
         else:
             print(f"  ✓ Test case correctly added to dictionary")
-            # Add library to appropriate set
-            if is_vector:
-                hvx_libs.add(lib_name)
-            else:
-                scalar_libs.add(lib_name)
+            affected_libs.add(file_info['lib_name'])
 
     # Report validation results
     print("\n" + "=" * 50)
@@ -475,12 +406,11 @@ def main():
     print("CONFIGURATION OUTPUT")
     print("=" * 50)
 
-    output_config = generate_output_json(scalar_libs, hvx_libs)
-    
+    output_config = generate_output_json(affected_libs)
+
     print("\nGenerated Configuration:")
     print(json.dumps(output_config, indent=2))
 
-    # Optionally write to file
     output_file = "test_config.json"
     with open(output_file, 'w') as f:
         json.dump(output_config, f, indent=2)
@@ -489,6 +419,7 @@ def main():
     print("\n" + "=" * 50)
     print("Script completed successfully!")
     print("=" * 50)
+
 
 if __name__ == '__main__':
     main()
