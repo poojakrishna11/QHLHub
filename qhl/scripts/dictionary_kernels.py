@@ -1063,5 +1063,8 @@ dict_kernels = {
                                  'benchmark': 'bench_w_vector_self_min_aw_qhl'},
     'qhl_sparse_conv_ah': {'lib': 'qhdsp/sparse_convolution',
                                  'accuracy': 'test_sparse_conv_ah_qhl',
-                                 'benchmark': 'bench_sparse_conv_ah_qhl'}
+                                 'benchmark': 'bench_sparse_conv_ah_qhl'},
+    'qhl_crc32_poly': {'lib': 'qhdsp/error_correction',
+                                 'accuracy': 'test_crc32_poly_qhl',
+                                 'benchmark': 'bench_crc32_poly_qhl'}                           
 }

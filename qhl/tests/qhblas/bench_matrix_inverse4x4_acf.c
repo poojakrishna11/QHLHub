@@ -1,0 +1,127 @@
+/**=============================================================================
+@file
+    bench_matrix_inverse4x4_acf.c
+
+@brief
+    Benchmark for measuring performance of matrix_inverse4x4_acf function.
+
+    Benchmark measures number of cycles needed for executing matrix_inverse4x4_acf function
+    certain number of times on randomly generated values.
+    Performance is shown in cycles per call (CPC) and it is calculated as
+
+    CPC = elapsed_nr_of_cycles / nr_of_calls
+
+Copyright (c) 2019 Qualcomm Technologies Incorporated.
+All Rights Reserved. Qualcomm Proprietary and Confidential.
+=============================================================================**/
+
+#include <stdio.h>
+#include <stdlib.h>
+#include "qhl_common.h"
+#if (RUN_ON_HVX != 1)
+	#include "qhblas.h"
+#endif
+#include "qhblas_test.h"
+
+#define ARR_LEN         1024
+#define NR_ITERATIONS   10000
+#undef VEC_LEN
+#define VEC_LEN         10
+#undef VEC_MAX_ARR_LEN
+#define VEC_MAX_ARR_LEN 100000
+
+#undef MATRIX_N
+#define MATRIX_N 4
+
+//typedef struct { float lo; float hi; } range_float_t;
+
+range_float_t ranges0[] = {
+    {-1000.0, -100.0},
+    {-100.0, -1.0},
+    {-1.0, 1.0},
+    {1.0, 100.0},
+    {100, 1000.0}
+};
+
+#define RANGE_CNT0 (sizeof(ranges0) / sizeof(range_float_t))
+
+uint32_t lengths_of_arrays[VEC_LEN];
+float complex a1[MATRIX_N*MATRIX_N];
+float complex **matrix_vector;
+int32_t r;
+
+static int32_t qhl_matrix_inverse4x4_acf(complex float *input_matrix, complex float *output_matrix)
+{
+	#if (RUN_ON_HVX == 1)
+		return 0;
+	#else
+		return __qhblas_matrix_inverse4x4_acf(input_matrix, output_matrix);
+	#endif
+}
+
+int main(int argc, char const *argv[])
+{
+	#if (RUN_ON_HVX == 1)
+		printf("Not supported for vector\n");
+		return 0;
+	#endif
+
+    performance_high();
+
+    printf("Benchmark for matrix inverse complex 4x4 float\n\n");
+
+    // BENCH_MATRIX_INPUT_INIT_C(VEC_LEN, MATRIX_N)
+    matrix_vector = malloc(VEC_LEN * sizeof(float complex *));
+    for (uint32_t i = 0; i < VEC_LEN; ++i)
+    {
+        matrix_vector[i] = malloc(MATRIX_N * MATRIX_N * sizeof(float complex));
+        lengths_of_arrays[i] = MATRIX_N * MATRIX_N;
+    }
+
+    // BENCH_AF4_INPUT_INIT_MATRIX
+    {
+        float lo0, hi0;
+        uint32_t range_index0;
+        for (uint16_t j = 0; j < VEC_LEN; j++)
+        {
+            for (uint32_t i = 0; i < lengths_of_arrays[j]; ++i)
+            {
+                range_index0 = i % RANGE_CNT0;
+                lo0 = ranges0[range_index0].lo;
+                hi0 = ranges0[range_index0].hi;
+                matrix_vector[j][i] = lo0 + (((float)(hi0 - lo0)) * (((float)rand() / (float)RAND_MAX)));
+            }
+        }
+    }
+
+    printf("Benchmark for qhl_matrix_inverse4x4_acf function:\n");
+
+    double cpc = 0.0;
+    double cpm = 0.0;
+    double length_sum = 0.0;
+
+    for (uint32_t j = 0; j < VEC_LEN; ++j)
+    {
+        uint64_t p_cycles_start = read_pcycles();
+        for (uint32_t i = 0; i < NR_ITERATIONS; ++i)
+        {
+            r = qhl_matrix_inverse4x4_acf(matrix_vector[j], a1);
+        }
+        uint64_t p_cycles_end = read_pcycles();
+        cpc += CYCLES_PER_CALL(NR_ITERATIONS, p_cycles_end - p_cycles_start);
+        length_sum += lengths_of_arrays[j];
+    }
+
+    cpm = cpc / length_sum;
+    printf("  %-8s:  %7.4f CPC | %5.2f cycles per member count\n",
+           "qhl_matrix_inverse4x4_acf", cpc, cpm);
+
+    // cleanup
+    for (uint32_t i = 0; i < VEC_LEN; ++i)
+        free(matrix_vector[i]);
+    free(matrix_vector);
+
+    performance_normal();
+
+    return 0;
+}
