@@ -158,7 +158,7 @@ def build_sources():
         sys.exit(1)    
 
 def check_libs(lib):
-    LIBS = ['qhmath', 'qhblas', 'qhcomplex', 'qhdsp/error_correction', 'qhdsp/filters', 'qhdsp/fft', 'qhdsp/decimation', 'qhdsp/interpolation']
+    LIBS = ['qhmath', 'qhblas', 'qhcomplex', 'qhdsp/error_correction', 'qhdsp/filters', 'qhdsp/fft', 'qhdsp/decimation', 'qhdsp/interpolation', 'qhdsp/lms', 'qhdsp/image_processing', 'qhdsp/sparse_convolution']
     return lib in LIBS
 
 # Run all the sublibs on target.

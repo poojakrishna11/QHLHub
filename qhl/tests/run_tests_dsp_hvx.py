@@ -157,7 +157,7 @@ def build_sources():
         sys.exit(1)
 
 def check_libs(lib):
-    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing', 'qhdsp_hvx/fft']
+    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhcomplex_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing', 'qhdsp_hvx/fft', 'qhdsp_hvx/decimation', 'qhdsp_hvx/interpolation', 'qhdsp_hvx/sparse_convolution', 'qhdsp_hvx/error_correction']
     return lib in LIBS
 
 
