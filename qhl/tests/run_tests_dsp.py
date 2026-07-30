@@ -14,7 +14,6 @@ HEXAGON_SDK_ROOT = os.environ.get('HEXAGON_SDK_ROOT')
 QHL_ROOT_LOCATION = os.path.join(HEXAGON_SDK_ROOT, 'libs', 'qhl')
 SCALAR_TESTS_LOCATION = os.path.join(QHL_ROOT_LOCATION,'tests')
 TOOLS_VERSION = os.environ.get('DEFAULT_TOOLS_VARIANT')
-# Q6VERSION = 'v68' # default value
 DSP_DOMAIN = 3
 
 # Hexagon Simulator
@@ -79,7 +78,6 @@ def set_q6version(version):
     BINARY_DIR= f"hexagon_ReleaseG_{TOOLS_VERSION}_{Q6VERSION}"
     global SCALAR_BINARY_DIR 
     SCALAR_BINARY_DIR= os.path.join(QHL_ROOT_LOCATION, 'scalar' , BINARY_DIR)
-    #SCALAR_BINARY_DIR= os.path.join(QHL_ROOT_LOCATION, BINARY_DIR)
     global RUNELF_BIN 
     RUNELF_BIN = os.path.join( HEXAGON_SDK_ROOT, "rtos", "qurt", f"compute{Q6VERSION}", "sdksim_bin", "runelf.pbn" )
 
@@ -323,11 +321,9 @@ def run_single_test_on_simulator(test_name, test_type, is_benchmark=None):
         f.write(f"Running {'benchmark' if is_benchmark else 'accuracy'} test for {test_name} on simulator:\n")
     HEXAGON_EXEC_CMD_OPTIONS=''
     cmd = f"{HEXAGON_SIM} {flag} --simulated_returnval --usefs {SCALAR_BINARY_DIR} --cosim_file {SCALAR_BINARY_DIR}/q6ss.cfg --l2tcm_base 0xd800 --subsystem_base 0xFC90 --rtos {SCALAR_BINARY_DIR}/osam.cfg {RUNELF_BIN} -- {RUN_MAIN_HEXAGON} -- {test_path} {HEXAGON_EXEC_CMD_OPTIONS}"
-    #print(cmd)
     result = subprocess.run(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
     print(f"SCALAR: -----------")
-    #print(f'Samridha, inside run_single_test_on_simulator(): {result.stdout}')
     with open(REPORT_SIM, 'a') as f:
         f.write(result.stdout)
         if result.stderr:

@@ -5,6 +5,10 @@ import importlib.util
 from dictionary_kernels import dict_kernels
 
 HEXAGON_SDK_ROOT = os.environ.get('HEXAGON_SDK_ROOT')
+if not HEXAGON_SDK_ROOT:
+    print("ERROR: HEXAGON_SDK_ROOT environment variable not set")
+sys.exit(1)
+
 SCALAR_TESTS_LOCATION = os.path.join(HEXAGON_SDK_ROOT, 'libs', 'qhl', 'tests')
 VECTOR_TESTS_LOCATION = os.path.join(HEXAGON_SDK_ROOT, 'libs', 'qhl','tests')
 
@@ -91,10 +95,7 @@ def main():
         # check if its a singletest or a library name:
         if module.check_libs(options.test): # confirms its a library
             #benchmark_test
-            if options.run_benchmark:
-                run_lib_tests(module, options.test, benchmark=True, sim=options.run_sim)
-            else:
-                run_lib_tests(module, options.test, benchmark=False, sim=options.run_sim)
+            run_lib_tests(module, options.test, options.run_benchmark, sim=options.run_sim)
         else: # confirms its a single test
             kernel_info = dict_kernels.get(options.test)
             if not kernel_info:

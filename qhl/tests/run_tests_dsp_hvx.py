@@ -13,7 +13,6 @@ HEXAGON_SDK_ROOT = os.environ.get('HEXAGON_SDK_ROOT')
 TOOLS_VERSION = os.environ.get('DEFAULT_TOOLS_VARIANT')
 
 QHL_ROOT_LOCATION = os.path.join(HEXAGON_SDK_ROOT, 'libs','qhl')
-#VECTOR_TESTS_LOCATION = os.path.join(QHL_ROOT_LOCATION, 'vector', 'tests')
 VECTOR_TESTS_LOCATION = os.path.join(QHL_ROOT_LOCATION, 'tests')
 
 # Q6VERSION = 'v68'
@@ -50,7 +49,7 @@ def set_q6version(version):
     Q6VERSION = version
     UNSIGNED_PD = 1 if Q6VERSION > 'v68' else 0
     if Q6VERSION == 'v81':
-        HEX_SIM_ARG = f"-m{Q6VERSION}qa_1"
+        HEX_SIM_ARG = f"-m{Q6VERSION}qa_1 --quiet"
     elif Q6VERSION == 'v79':
         HEX_SIM_ARG = f"-m{Q6VERSION}na_1 --quiet"
     elif Q6VERSION == 'v75':
@@ -157,7 +156,7 @@ def build_sources():
         sys.exit(1)
 
 def check_libs(lib):
-    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhcomplex_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing', 'qhdsp_hvx/fft', 'qhdsp_hvx/decimation', 'qhdsp_hvx/interpolation', 'qhdsp_hvx/sparse_convolution', 'qhdsp_hvx/error_correction']
+    LIBS = ['qhmath', 'qhblas', 'qhcomplex', 'qhdsp/lms', 'qhdsp/filters', 'qhdsp/image_processing', 'qhdsp/fft', 'qhdsp/decimation', 'qhdsp/interpolation', 'qhdsp/sparse_convolution', 'qhdsp/error_correction']
     return lib in LIBS
 
 
@@ -282,7 +281,6 @@ def run_single_test(test_name, test_type, is_benchmark):
         if push_test_data(test_type) != 0:
             return 1
     command_string = f'export DSP_LIBRARY_PATH=/vendor/lib/rfsa/dsp/sdk && cd {DSP_OUT}/{test_type} && ./run_main_on_hexagon {DSP_DOMAIN} {DSP_OUT}/{test_type}/{lib_name} unsigned_pd={UNSIGNED_PD}'
-    #command_string = f'cd {DSP_OUT}/{test_type} && ./run_main_on_hexagon {DSP_DOMAIN} {DSP_OUT}/{test_type}/{lib_name} unsigned_pd={UNSIGNED_PD}'
 
     try:
         result = subprocess.run(['adb', 'shell', command_string], capture_output=True, check=True, text=True)
@@ -324,16 +322,14 @@ def run_single_test_on_simulator(test_name, test_type, is_benchmark=None):
     RUN_MAIN_HEXAGON = ( f"{HEXAGON_SDK_ROOT}/libs/run_main_on_hexagon/ship/" f"hexagon_{TOOLS_VERSION}_{Q6VERSION}/run_main_on_hexagon_sim" )
     dir_path = os.path.join(VECTOR_TESTS_LOCATION, 'output', 'sim', test_type)
     test_path = os.path.join(dir_path, test_name)
-    #print(f"Running {test_name} on simulator:")
+    
     with open(REPORT_SIM, "a") as f:
         f.write(f"Running {'benchmark' if is_benchmark else 'accuracy'} test for {test_name} on simulator:\n")
 
     HEXAGON_EXEC_CMD_OPTIONS=''
     cmd = f"{HEXAGON_SIM} {flag} --simulated_returnval --usefs {VECTOR_BINARY_DIR} --cosim_file {VECTOR_BINARY_DIR}/q6ss.cfg --l2tcm_base 0xd800 --subsystem_base 0xFC90 --rtos {VECTOR_BINARY_DIR}/osam.cfg {RUNELF_BIN} -- {RUN_MAIN_HEXAGON} -- {test_path} {HEXAGON_EXEC_CMD_OPTIONS}" # | tee -a {REPORT_SIM}"
-    #print(cmd)
 	
     result = subprocess.run(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    #print(f'Samridha, Output is: {result.stdout}')
     # Write to report file
     with open(REPORT_SIM, 'a') as f:
         f.write(result.stdout)

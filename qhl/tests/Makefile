@@ -31,17 +31,11 @@ INCLUDE_ROOT_DIR = ../scalar/inc
 endif
 
 HEXAGON_SDK_ROOT := $(subst \,/,$(HEXAGON_SDK_ROOT))
-ifeq ($(OS),Windows_NT)
-	LIBS_BIN_DIR = $(HEXAGON_SDK_ROOT)/libs/qhl/scalar/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)
-	LIBS_HVX_BIN_DIR = ../hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)
-	GTEST_BIN_DIR = $(HEXAGON_SDK_ROOT)/utils/googletest/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)/ship
-else
-	LIBS_BIN_DIR = $(HEXAGON_SDK_ROOT)/libs/qhl/scalar/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)
-	ifeq ($(RUN_ON_HVX),1)
-	LIBS_HVX_BIN_DIR = $(HEXAGON_SDK_ROOT)/libs/qhl/vector/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)
-	endif
-	GTEST_BIN_DIR = $(HEXAGON_SDK_ROOT)/utils/googletest/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)/ship
+LIBS_BIN_DIR = $(HEXAGON_SDK_ROOT)/libs/qhl/scalar/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)
+ifeq ($(RUN_ON_HVX),1)
+LIBS_HVX_BIN_DIR = $(HEXAGON_SDK_ROOT)/libs/qhl/vector/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)
 endif
+GTEST_BIN_DIR = $(HEXAGON_SDK_ROOT)/utils/googletest/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)/ship
 
 # Source is always shared; output folder differs by RUN_ON_HVX
 SRC_FF = qhmath
@@ -100,21 +94,17 @@ QHL_DIR=$(HEXAGON_SDK_ROOT)/libs/qhl/scalar
 GTEST_DIR=$(HEXAGON_SDK_ROOT)/utils/googletest
 LIBPOSIX_DIR=$(HEXAGON_SDK_ROOT)/rtos/qurt/computev$(Q6VERSION)/lib/pic
 
+INC_DIRS = qhmath qhcomplex qhdsp qhblas internal
+LIBS = qhdsp qhcomplex qhblas qhmath
+LIBS_HVX = qhdsp_hvx qhblas_hvx qhmath_hvx
+
 ifeq ($(RUN_ON_HVX),1)
-INC_DIRS = qhmath qhcomplex qhdsp qhblas internal
 INC_DIRS += qhdsp_hvx qhblas_hvx qhmath_hvx
-LIBS = qhdsp qhcomplex qhblas qhmath
-LIBS_HVX = qhdsp_hvx qhblas_hvx qhmath_hvx
 else
-INC_DIRS = qhmath qhcomplex qhdsp qhblas internal
-LIBS = qhdsp qhcomplex qhblas qhmath
-LIBS_HVX = qhdsp_hvx qhblas_hvx qhmath_hvx
 endif
 
 INCLUDES = $(patsubst %, -I$(INCLUDE_ROOT_DIR)/%,$(INC_DIRS))
 ifeq ($(RUN_ON_HVX),1)
-#STATIC_LIBS = $(patsubst %, $(LIBS_HVX_BIN_DIR)/lib%.a,$(LIBS_HVX))
-#STATIC_LIBS += $(patsubst %, $(LIBS_BIN_DIR)/lib%.a,$(LIBS))
 STATIC_LIBS = $(wildcard $(patsubst %, $(LIBS_HVX_BIN_DIR)/lib%.a,$(LIBS_HVX)))
 STATIC_LIBS += $(wildcard $(patsubst %, $(LIBS_BIN_DIR)/lib%.a,$(LIBS)))
 else
@@ -212,8 +202,6 @@ OBJS_SIM_CXX := $(patsubst %.cpp,$(OUTPUT_DIR)/sim/obj/%.o,$(SRC_FILES))
 OBJS_DSP_CXX := $(patsubst %.cpp,$(OUTPUT_DIR)/dsp/obj/%.o,$(SRC_FILES))
 endif
 
-#OBJS_SIM := $(patsubst %.c,$(OUTPUT_DIR)/sim/obj/%.o,$(SRC_FILES))
-#OBJS_SIM_CXX := $(patsubst %.cpp,$(OUTPUT_DIR)/sim/obj/%.o,$(SRC_FILES))
 OBJS_DSP := $(patsubst %.c,$(OUTPUT_DIR)/dsp/obj/%.o,$(SRC_FILES))
 OBJS_DSP_CXX := $(patsubst %.cpp,$(OUTPUT_DIR)/dsp/obj/%.o,$(SRC_FILES))
 TARGETS_SIM     := $(subst /$(SRC_FF)/,/$(OUTPUT_FF)/,$(patsubst %.c,$(OUTPUT_DIR)/sim/%_qhl.so,$(SRC_FILES)))
