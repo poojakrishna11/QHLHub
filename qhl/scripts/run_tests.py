@@ -4,10 +4,11 @@ import sys
 import importlib.util
 from dictionary_kernels import dict_kernels
 
-HEXAGON_SDK_ROOT = os.environ.get('HEXAGON_SDK_ROOT')
-if not HEXAGON_SDK_ROOT:
+if 'HEXAGON_SDK_ROOT' not in os.environ:
     print("ERROR: HEXAGON_SDK_ROOT environment variable not set")
-sys.exit(1)
+    exit(255)
+
+HEXAGON_SDK_ROOT = os.environ.get('HEXAGON_SDK_ROOT')
 
 SCALAR_TESTS_LOCATION = os.path.join(HEXAGON_SDK_ROOT, 'libs', 'qhl', 'tests')
 VECTOR_TESTS_LOCATION = os.path.join(HEXAGON_SDK_ROOT, 'libs', 'qhl','tests')
