@@ -1,4 +1,4 @@
-name: QHL Hub CI
+﻿name: QHL Hub CI
 
 on:
   pull_request:
@@ -18,7 +18,8 @@ jobs:
       - name: Download Hexagon SDK
         run: |
           wget https://softwarecenter.qualcomm.com/api/download/software/sdks/Hexagon_SDK/Linux/Debian/6.5.0.0/Hexagon_SDK_Linux.zip -O HexagonSDK.zip
-          unzip HexagonSDK.zip 
+          unzip HexagonSDK.zip
+          rm -rf HexagonSDK.zip
 
       - name: Run dependency downloader
         run: |
@@ -37,6 +38,14 @@ jobs:
         run: |
           sudo ln -s /lib/x86_64-linux-gnu/libncurses.so.6 /lib/x86_64-linux-gnu/libncurses.so.5
           sudo ln -s /lib/x86_64-linux-gnu/libtinfo.so.6 /lib/x86_64-linux-gnu/libtinfo.so.5
+
+      - name: Docker Cleanup
+        run: |
+          sudo du -xh / --max-depth=2 2>/dev/null | sort -hr | head -30
+          sudo du -sh /var/lib/docker
+          docker system df
+          docker system prune -f || true
+        
 
       - name: Run test script
         run: |
