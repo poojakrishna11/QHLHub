@@ -1,4 +1,4 @@
-﻿name: QHL Hub CI
+name: QHL Hub CI
 
 on:
   pull_request:
