@@ -15,11 +15,11 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #include <stdint.h>
 
 #ifdef RUN_ON_ADSP
-#   define NR_OF_ITERATIONS 1//10000
+#   define NR_OF_ITERATIONS 10000
 #elif defined(RUN_ON_ARM)
-#   define NR_OF_ITERATIONS 1//10000
+#   define NR_OF_ITERATIONS 10000
 #else
-#   define NR_OF_ITERATIONS 1//100
+#   define NR_OF_ITERATIONS 100
 #endif
 
 #define ARR_LEN 1024

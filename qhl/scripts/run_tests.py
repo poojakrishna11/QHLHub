@@ -56,7 +56,6 @@ def run_single_test(module, test_name, test_type, benchmark=False, sim=False):
 def main():
     parser = argparse.ArgumentParser(allow_abbrev=False, formatter_class=argparse.ArgumentDefaultsHelpFormatter, description="note: --arch is mandatory for running the script")
     common_args(parser)
-    global options
     options = parser.parse_args()
     
     
