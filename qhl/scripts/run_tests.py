@@ -38,7 +38,7 @@ def common_args(parser):
     parser.add_argument("--domain", type=int, default=3, dest = "domain", help="Specify the domain on which test needs to be run")
     parser.add_argument("--unsigned-pd", type=int, choices=[0,1], dest = "unsigned_pd", help = "specify to run test on unsigned PD")
     parser.add_argument("--hvx", dest='run_on_hvx', action='store_true', help="Build and run only the HVX testcases")
-    
+    parser.add_argument("--LE", dest="linux_env", action="store_true", help="Use if device HLOS is Linux Embedded. Do not use with Linux Android.")
 
 def run_lib_tests(module, lib, benchmark=False, sim=False):
     if module.run_sub_lib(lib, benchmark, sim) != 0:
@@ -68,6 +68,7 @@ def main():
     
     # set the module according to the user args passed
     module.set_q6version(options.arch_version)
+    module.set_linux_env(options.linux_env)
 
     # Clear failed_tests files at the start of each run
     failed_tests_dir = 'test_results'

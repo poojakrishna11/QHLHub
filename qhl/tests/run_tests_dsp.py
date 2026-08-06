@@ -3,6 +3,8 @@ import subprocess
 import sys
 
 DSP_OUT = '/vendor/qhl'
+HLOS_DST = '/vendor'
+LE_DEVICE = 0
 sim_err_cnt=0
 
 if 'HEXAGON_SDK_ROOT' not in os.environ:
@@ -14,6 +16,7 @@ HEXAGON_SDK_ROOT = os.environ.get('HEXAGON_SDK_ROOT')
 QHL_ROOT_LOCATION = os.path.join(HEXAGON_SDK_ROOT, 'libs', 'qhl')
 SCALAR_TESTS_LOCATION = os.path.join(QHL_ROOT_LOCATION,'tests')
 TOOLS_VERSION = os.environ.get('DEFAULT_TOOLS_VARIANT')
+HLOS_ARCH = int(os.environ.get('DEFAULT_HLOS_ARCH', 64))
 DSP_DOMAIN = 3
 
 # Hexagon Simulator
@@ -29,13 +32,21 @@ REPORT_NAME_SIM = 'report-tests-simulator.txt'
 
 REPORT_DSP = os.path.join(REPORTS_DIR, REPORT_NAME_DSP)
 REPORT_SIM = os.path.join(REPORTS_DIR, REPORT_NAME_SIM)
-
+run_main_on_hexagon_path = HEXAGON_SDK_ROOT + '/libs/run_main_on_hexagon/ship'
 
 if os.path.exists(REPORT_DSP):
     os.remove(REPORT_DSP)
 if os.path.exists(REPORT_SIM):
     os.remove(REPORT_SIM)
 
+def set_linux_env(linux_env):
+    global LE_DEVICE
+    global HLOS_DST
+    global DSP_OUT
+    if linux_env:
+        LE_DEVICE = 1
+        HLOS_DST = '/usr'
+        DSP_OUT = f'{HLOS_DST}/qhl'
 
 def set_q6version(version):
     global Q6VERSION
@@ -89,15 +100,16 @@ def check_return_value(return_value, cmd):
         return 1
 
 
-def clean_tests(lib):
-    print(f"Clean destination folder on the target for: {lib}" )
+def clean_tests(test):
+    print(f"Clean test file on the target for: {test}" )
     with open(REPORT_DSP, "a") as f:
-        f.write(f"Clean destination folder on the target for: {lib}\n")
-
-    cmd = f"adb shell rm -rf /vendor/qhl/{lib}/"
+        f.write(f"Clean test file on the target for: {test}\n")
+    # Remove the specific test binary if it was pushed in a previous run.
+    cmd = f"adb shell rm -rf {HLOS_DST}/lib/rfsa/dsp/sdk/{test}"
     return_value = os.system(cmd)
     error = check_return_value(return_value, cmd)
     return error
+
 
 
 def push_test_data(lib):
@@ -119,26 +131,36 @@ def push_test_data(lib):
 
 
 
-#Push binaries from run_main_on_hexagon library to /vendor/bin/
+#Push binaries from run_main_on_hexagon library to /vendor/bin/ or /usr/bin/ depending on the HLOS environment
 def push_run_main_on_hexagon_binaries():
-    cmd = f'adb push {HEXAGON_SDK_ROOT}/libs/run_main_on_hexagon/ship/hexagon_{TOOLS_VERSION}_{Q6VERSION}/librun_main_on_hexagon_skel.so /vendor/bin'
+    cmd = f'adb push {run_main_on_hexagon_path}/hexagon_{TOOLS_VERSION}_{Q6VERSION}/librun_main_on_hexagon_skel.so {HLOS_DST}/bin'
     return_value = os.system(cmd)
     error = check_return_value(return_value, cmd)
     if (error != 0):
         return error
 
-    cmd = f'adb push {HEXAGON_SDK_ROOT}/libs/run_main_on_hexagon/ship/hexagon_{TOOLS_VERSION}_{Q6VERSION}/test_main.so /vendor/bin'
+    cmd = f'adb push {run_main_on_hexagon_path}/hexagon_{TOOLS_VERSION}_{Q6VERSION}/test_main.so {HLOS_DST}/bin'
     return_value = os.system(cmd)
     error = check_return_value(return_value, cmd)
     if (error != 0):
         return error
 
-    cmd = f'adb push {HEXAGON_SDK_ROOT}/libs/run_main_on_hexagon/ship/android_aarch64/run_main_on_hexagon /vendor/bin'
+    # Determine the HLOS directory based on architecture
+    if(LE_DEVICE):
+        hlos_dir = 'UbuntuARM_aarch64' if HLOS_ARCH == 64 else 'UbuntuARM'
+    else:
+        hlos_dir = 'android_aarch64' if HLOS_ARCH == 64 else 'android'
+
+    cmd = f'adb push {run_main_on_hexagon_path}/{hlos_dir}/run_main_on_hexagon {HLOS_DST}/bin/'
     return_value = os.system(cmd)
     error = check_return_value(return_value, cmd)
     if (error != 0):
         return error
-
+    cmd = f'adb shell chmod 777 {HLOS_DST}/bin/run_main_on_hexagon'
+    return_value = os.system(cmd)
+    error = check_return_value(return_value, cmd)
+    if (error != 0):
+        return error
     return 0
 
 def clean_build():
@@ -231,36 +253,18 @@ def run_single_test(test_name, test_type, is_benchmark=None):
     if not lib_name.endswith(".so"):
         lib_name += ".so"
     
-    if clean_tests(test_type) != 0:
+    if clean_tests(test_name) != 0:
         return 1
 
-    #Same as in push_tests(), but we are pushing only one library file
-    cmd = f"adb shell mkdir -p /vendor/qhl/{test_type}"
-    return_value = os.system(cmd)
-    error = check_return_value(return_value, cmd)
-    if (error != 0):
-        return error
 
-    cmd = f"adb shell cp -v //vendor/bin/*run_main_on_hexagon* /vendor/qhl/{test_type}/"
-    return_value = os.system(cmd)
-    error = check_return_value(return_value, cmd)
-    if (error != 0):
-        return error
-
-    cmd = f"adb shell chmod 777 /vendor/qhl/{test_type}/run_main_on_hexagon"
-    return_value = os.system(cmd)
-    error = check_return_value(return_value, cmd)
-    if (error != 0):
-        return error
-
-    cmd = f"adb push {SCALAR_TESTS_LOCATION}/output/dsp/{test_type}/{lib_name} /vendor/qhl/{test_type}"
+    cmd = f"adb push {SCALAR_TESTS_LOCATION}/output/dsp/{test_type}/{lib_name} {HLOS_DST}/lib/rfsa/dsp/sdk"
     return_value = os.system(cmd)
     error = check_return_value(return_value, cmd)
     if (error != 0):
         return error
 
     #Enable routing of runtime FARF messages to logcat
-    command_string = "echo 0x1f > /vendor/lib/rfsa/dsp/sdk/run_main_on_hexagon.farf"
+    command_string = f"echo 0x1f > {HLOS_DST}/lib/rfsa/dsp/sdk/run_main_on_hexagon.farf"
     try:
         process = subprocess.run(['adb', 'shell', command_string], check=True)
     except subprocess.CalledProcessError as e:
@@ -270,8 +274,8 @@ def run_single_test(test_name, test_type, is_benchmark=None):
     if test_type in ['qhdsp/filters', 'qhdsp/decimation', 'qhdsp/interpolation']:
         if push_test_data(test_type) != 0:
             return 1        
-
-    command_string = f'export DSP_LIBRARY_PATH=/vendor/lib/rfsa/dsp/sdk && cd /{DSP_OUT}/{test_type} && ./run_main_on_hexagon {DSP_DOMAIN} /{DSP_OUT}/{test_type}/{lib_name} unsigned_pd={UNSIGNED_PD}'
+    rmoh_device_path = f'{HLOS_DST}/bin/run_main_on_hexagon'
+    command_string = f'export DSP_LIBRARY_PATH={HLOS_DST}/lib/rfsa/dsp/sdk; {rmoh_device_path} {DSP_DOMAIN} {HLOS_DST}/lib/rfsa/dsp/sdk/{lib_name} unsigned_pd={UNSIGNED_PD}'
 
     try:
         process = subprocess.run(['adb', 'shell', command_string], check=True, capture_output=True)
@@ -283,7 +287,7 @@ def run_single_test(test_name, test_type, is_benchmark=None):
         print(f"Error: {e}")
         return 1
 
-    if clean_tests(test_type) != 0:
+    if clean_tests(test_name) != 0:
         return 1
 
     return 0
