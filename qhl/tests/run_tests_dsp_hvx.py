@@ -139,6 +139,12 @@ def push_run_main_on_hexagon_binaries():
     if (error != 0):
         return error
 
+    cmd = f'adb shell chmod 777 {HLOS_DST}/bin/librun_main_on_hexagon_skel.so'
+    return_value = os.system(cmd)
+    error = check_return_value(return_value, cmd)
+    if (error != 0):
+        return error
+
     cmd = f'adb push {run_main_on_hexagon_path}/hexagon_{TOOLS_VERSION}_{Q6VERSION}/test_main.so {HLOS_DST}/bin'
     return_value = os.system(cmd)
     error = check_return_value(return_value, cmd)
@@ -287,7 +293,7 @@ def run_single_test(test_name, test_type, is_benchmark):
         if push_test_data(test_type) != 0:
             return 1
     rmoh_path_device = f'{HLOS_DST}/bin/run_main_on_hexagon'
-    command_string = f'export DSP_LIBRARY_PATH={HLOS_DST}/lib/rfsa/dsp/sdk; {rmoh_path_device} {DSP_DOMAIN} {HLOS_DST}/lib/rfsa/dsp/sdk/{lib_name} unsigned_pd={UNSIGNED_PD}'
+    command_string = f'export DSP_LIBRARY_PATH={HLOS_DST}/lib/rfsa/dsp/sdk; {rmoh_path_device} {DSP_DOMAIN} {lib_name} unsigned_pd={UNSIGNED_PD}'
 
     try:
         result = subprocess.run(['adb', 'shell', command_string], capture_output=True, check=True, text=True)
