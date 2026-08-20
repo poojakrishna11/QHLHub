@@ -1,0 +1,191 @@
+/**=============================================================================
+@file
+    test_log10_af.cpp
+
+@brief
+    Accuracy test for qhmath_hvx_log10_af (vector) and
+                qhmath_log10_af (scalar) function
+
+Copyright (c) 2020 Qualcomm Technologies Incorporated.
+All Rights Reserved. Qualcomm Proprietary and Confidential.
+=============================================================================**/
+#include <gtest/gtest.h>
+#include <cstdlib>
+#include <cmath>
+#include <algorithm>
+#include <iostream>
+
+#if RUN_ON_HVX == 1
+#include "qhmath_hvx.h"
+#endif
+#include "qhmath.h"
+
+static int32_t qhl_log10_af(float *input, float *output, uint32_t size) {
+#if (RUN_ON_HVX == 1)
+    return qhmath_hvx_log10_af(input, output, size);
+#else
+    return qhmath_log10_af(input, output, size);
+#endif
+}
+
+#ifndef ARR_LEN
+#define ARR_LEN 1000
+#endif
+
+/* -------------------------------------------------------------------------- */
+/* Helper structures and data                                                 */
+/* -------------------------------------------------------------------------- */
+
+struct range_t {
+    float lo;
+    float hi;
+};
+
+#if (RUN_ON_HVX == 1)
+// log10 valid domain (strictly positive) — matches legacy HVX test ranges0[]
+static const range_t ranges[] = {
+    { 0.0f,    5.0f },
+    { 5.0f,   10.0f },
+    { 10.0f, 100.0f },
+    { 100.0f, 1000.0f }
+};
+#else
+// log10 valid domain (strictly positive) — matches legacy scalar test ranges0[]
+static const range_t ranges[] = {
+    { 0.0f,   0.707f },
+    { 0.707f, 10000.0f }
+};
+#endif
+
+#if (RUN_ON_HVX == 1)
+static float input[ARR_LEN] __attribute__((aligned(128)));
+static float output[ARR_LEN] __attribute__((aligned(128)));
+static float ref[ARR_LEN];
+#else
+static float_a8_t input[ARR_LEN];
+static float_a8_t output[ARR_LEN];
+static float_a8_t ref[ARR_LEN];
+#endif
+
+static const size_t RANGE_CNT = sizeof(ranges) / sizeof(ranges[0]);
+
+#if !(RUN_ON_HVX == 1)
+// Special values used by the legacy scalar test (0, -0, +/-INF, NaN)
+static const float spec_value[] = {
+    0.0f, -0.0f, -INFINITY, INFINITY, NAN, -NAN
+};
+static const size_t NUM_SPEC_VALUE = sizeof(spec_value) / sizeof(spec_value[0]);
+#endif
+
+/* -------------------------------------------------------------------------- */
+/* Helper functions                                                           */
+/* -------------------------------------------------------------------------- */
+
+// Random input generator
+static void fill_random_input(float *arr, size_t len) {
+    for (size_t i = 0; i < len; ++i) {
+        const range_t &r = ranges[i % RANGE_CNT];
+        float rnd = static_cast<float>(rand()) /
+                    static_cast<float>(RAND_MAX);
+        arr[i] = r.lo + rnd * (r.hi - r.lo);
+    }
+}
+
+#if !(RUN_ON_HVX == 1)
+// Overwrite the first NUM_SPEC_VALUE elements with special values
+// (mirrors TEST_AF3_INIT_SPEC_VAL from the legacy scalar test)
+static void fill_spec_values(float *arr, size_t len) {
+    size_t cnt = std::min(len, NUM_SPEC_VALUE);
+    for (size_t i = 0; i < cnt; ++i) {
+        arr[i] = spec_value[i];
+    }
+}
+#endif
+
+// Reference output generator
+static void generate_ref_output(const float *in,
+                                float *out,
+                                size_t len) {
+    for (size_t i = 0; i < len; ++i) {
+#if (RUN_ON_HVX == 1)
+        out[i] = log10f(in[i]);
+#else
+        out[i] = qhmath_log10_f(in[i]);   // scalar reference
+#endif
+    }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Invalid Input Test                                                         */
+/* -------------------------------------------------------------------------- */
+
+TEST(Log10HVXTest, InvalidInputs) {
+    fill_random_input(input, ARR_LEN);
+
+    EXPECT_EQ(qhl_log10_af(nullptr, output, ARR_LEN), -1);
+    EXPECT_EQ(qhl_log10_af(input, nullptr, ARR_LEN), -1);
+    EXPECT_EQ(qhl_log10_af(nullptr, nullptr, ARR_LEN), -1);
+    EXPECT_EQ(qhl_log10_af(input, output, 0), -1);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Valid Input Test                                                           */
+/* -------------------------------------------------------------------------- */
+
+TEST(Log10HVXTest, ValidInputs) {
+    std::fill(input, input + ARR_LEN, 0.0f);
+    std::fill(output, output + ARR_LEN, 0.0f);
+    std::fill(ref, ref + ARR_LEN, 0.0f);
+
+    fill_random_input(input, ARR_LEN);
+#if !(RUN_ON_HVX == 1)
+    // overwrite first entries with special values (0, -0, +/-INF, NaN)
+    fill_spec_values(input, ARR_LEN);
+#endif
+    generate_ref_output(input, ref, ARR_LEN);
+
+    EXPECT_EQ(qhl_log10_af(input, output, ARR_LEN), 0);
+
+#if (RUN_ON_HVX == 1)
+    const float tolerance = 1.0f;
+
+    for (size_t i = 0; i < ARR_LEN; ++i) {
+        float error = std::fabs(ref[i] - output[i]);
+        EXPECT_LE(error, tolerance)
+            << "Index " << i
+            << " Input " << input[i];
+    }
+#else
+    const float tolerance = 1e-5f;
+
+    for (size_t i = 0; i < ARR_LEN; ++i) {
+        // NaN handling - both should be NaN
+        if (std::isnan(ref[i])) {
+            EXPECT_TRUE(std::isnan(output[i]))
+                << "Index " << i << ": expected NaN";
+        } else if (std::isinf(ref[i])) {
+            EXPECT_TRUE(std::isinf(output[i]) &&
+                        (std::signbit(ref[i]) == std::signbit(output[i])))
+                << "Index " << i << ": expected " << ref[i];
+        } else {
+            EXPECT_NEAR(output[i], ref[i], tolerance)
+                << "Index " << i
+                << " Input " << input[i];
+        }
+    }
+#endif
+}
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+#if RUN_ON_HVX == 1
+  #if __HEXAGON_ARCH__ >= 68
+    return RUN_ALL_TESTS();
+  #else
+    std::cout << "HVX float not supported for this architecture\n";
+    return 0;
+  #endif
+#else
+    return RUN_ALL_TESTS();
+#endif
+}

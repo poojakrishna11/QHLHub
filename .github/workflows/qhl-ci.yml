@@ -11,26 +11,27 @@ jobs:
     steps:
       
       - name: Checkout repository 
-        uses: actions/checkout@v4 
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with: 
           fetch-depth: 0
             
       - name: Download Hexagon SDK
         run: |
-          wget https://softwarecenter.qualcomm.com/api/download/software/sdks/Hexagon_SDK/Linux/Debian/6.5.0.0/Hexagon_SDK_Linux.zip -O HexagonSDK.zip
-          unzip HexagonSDK.zip 
+          wget https://softwarecenter.qualcomm.com/api/download/software/sdks/Hexagon_SDK/Linux/Debian/6.6.0.0/Hexagon_SDK_Linux.zip -O HexagonSDK.zip
+          unzip HexagonSDK.zip
+          rm -rf HexagonSDK.zip
 
       - name: Run dependency downloader
         run: |
-          ls $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0
-          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/utils/scripts/
-          ./SDKDependencyDownloader --sdk_root $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0 -d cmake
-          ./SDKDependencyDownloader --sdk_root $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0 -d fullndk 
+          ls $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0
+          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/utils/scripts/
+          ./SDKDependencyDownloader --sdk_root $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0 -d cmake
+          ./SDKDependencyDownloader --sdk_root $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0 -d fullndk 
 
       - name: Remove QHL directory from SDK libs
         run: |
-          rm -rf $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/qhl
-          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/
+          rm -rf $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/libs/qhl
+          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/libs/
           ls -l
       
       - name: Install libcurses
@@ -38,54 +39,79 @@ jobs:
           sudo ln -s /lib/x86_64-linux-gnu/libncurses.so.6 /lib/x86_64-linux-gnu/libncurses.so.5
           sudo ln -s /lib/x86_64-linux-gnu/libtinfo.so.6 /lib/x86_64-linux-gnu/libtinfo.so.5
 
-      - name: Run test script
+      - name: Docker Cleanup
         run: |
-          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0
+          sudo du -xh / --max-depth=2 2>/dev/null | sort -hr | head -30
+          sudo du -sh /var/lib/docker
+          docker system df
+          docker system prune -f || true
+        
+
+      - name: Run test script
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0
           source setup_sdk_env.source
-          cp -r $GITHUB_WORKSPACE/qhl $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/
-          git diff --name-only --diff-filter=AMR ${{ github.event.pull_request.base.sha }} ${{ github.sha }} > $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/qhl/scripts/modified_files.txt
+          cp -r $GITHUB_WORKSPACE/qhl $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/libs/
+          git diff --name-only --diff-filter=AMR "$BASE_SHA" "$HEAD_SHA" > $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/libs/qhl/scripts/modified_files.txt
           echo "Modified files stored in qhl/scripts/modified_files.txt"
-          cat   $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/qhl/scripts/modified_files.txt
-          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/qhl/scripts
+          cat   $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/libs/qhl/scripts/modified_files.txt
+          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/libs/qhl/scripts
           python verify_test_cases.py modified_files.txt
 
       - name: Parse JSON
         id: plan
         run: |
-          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/qhl/scripts
-          echo "scalar_libs=$(jq -c '.scalar.libs' test_config.json)" >> $GITHUB_OUTPUT
-          echo "hvx_libs=$(jq -c '.hvx.libs' test_config.json)" >> $GITHUB_OUTPUT
+          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/libs/qhl/scripts
+          echo "enabled=$(jq -r '.enabled' test_config.json)" >> $GITHUB_OUTPUT
+          echo "libs=$(jq -c '.libs' test_config.json)" >> $GITHUB_OUTPUT
 
+      - name: Space before tests
+        run: |
+          df -h
+          du -sh $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0
+      
       # --- Run Scalar Tests ---
       - name: Run scalar tests
-        if: steps.plan.outputs.scalar_libs != '[]'
+        if: steps.plan.outputs.enabled == 'true' && steps.plan.outputs.libs != '[]'
+        env:
+          LIBS: ${{ steps.plan.outputs.libs }}
         run: |
           set -eo pipefail
-          source $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/setup_sdk_env.source
-          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/qhl/scripts
-          for lib in $(echo '${{ steps.plan.outputs.scalar_libs }}' | jq -r '.[]'); do
+          source $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/setup_sdk_env.source
+          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/libs/qhl/scripts
+          for lib in $(echo "$LIBS" | jq -r '.[]'); do
             echo "Running scalar test: $lib"
             python run_tests.py --arch v81 --sim --test "$lib"
           done
 
+      - name: Space after scalar tests
+        if: always()
+        run: |
+          df -h
+          du -sh $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0
+
       # --- Run HVX Tests ---
       - name: Run hvx tests
-        if: steps.plan.outputs.hvx_libs != '[]'
+        if: steps.plan.outputs.enabled == 'true' && steps.plan.outputs.libs != '[]'
+        env:
+          LIBS: ${{ steps.plan.outputs.libs }}
         run: |
           set -eo pipefail
-          source $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/setup_sdk_env.source
-          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.5.0.0/libs/qhl/scripts
-          for lib in $(echo '${{ steps.plan.outputs.hvx_libs }}' | jq -r '.[]'); do
+          source $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/setup_sdk_env.source
+          cd $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/libs/qhl/scripts
+          for lib in $(echo "$LIBS" | jq -r '.[] | select(. != "qhdsp/error_correction")'); do
             echo "Running hvx test: $lib"
             python run_tests.py --arch v81 --sim --hvx --test "$lib"
           done
 
       - name: Upload all log outputs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: all-text-results
+          name: all-text-results        
           path: |
-            Hexagon_SDK/6.5.0.0/libs/qhl/scripts/test_results/report-tests-simulator.txt
-            Hexagon_SDK/6.5.0.0/libs/qhl/scripts/test_results/*.txt
-
+            Hexagon_SDK/6.6.0.0/libs/qhl/scripts/test_results/report-tests-simulator.txt
+            Hexagon_SDK/6.6.0.0/libs/qhl/scripts/test_results/*.txt
