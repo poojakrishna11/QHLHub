@@ -299,7 +299,7 @@ def run_single_test(test_name, test_type, is_benchmark):
         result = subprocess.run(['adb', 'shell', command_string], capture_output=True, check=True, text=True)
         output = result.stdout
         print(output, end='')
-        print(f'Samridha: Report logs at - {REPORT_DSP}')
+        print(f'Report logs at - {REPORT_DSP}')
         with open(REPORT_DSP, "a") as f:
             f.write(output)
     except subprocess.CalledProcessError as e:
