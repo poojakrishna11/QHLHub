@@ -79,7 +79,7 @@ static void fill_random_input(float *arr, size_t len) {
 
 static void generate_ref_output(const float *in, float *out, size_t len) {
     for (size_t i = 0; i < len; ++i) {
-        out[i] = qhmath_cos_f(in[i]);
+        out[i] = (float)cosf(in[i]);
     }
 }
 

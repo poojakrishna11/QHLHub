@@ -91,7 +91,7 @@ static void generate_ref_output(const float *in,
 #if (RUN_ON_HVX == 1)
         out[i] = log10f(in[i]);
 #else
-        out[i] = qhmath_log10_f(in[i]);   // scalar reference
+        out[i] = (float)log10f(in[i]);   // scalar reference
 #endif
     }
 }

@@ -91,7 +91,7 @@ static void generate_ref_output(const float *in,
                                 float *out,
                                 size_t len) {
     for (size_t i = 0; i < len; ++i) {
-        out[i] = qhmath_log2_f(in[i]);
+        out[i] = (float)log2f(in[i]);
     }
 }
 
