@@ -12,7 +12,10 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #ifndef _QHCOMPLEX_H
 #define _QHCOMPLEX_H
 
+#include <stdint.h>
+
 #ifdef __cplusplus
+#define restrict __restrict__
 extern "C" {
 #endif
 
@@ -86,11 +89,31 @@ float complex qhcomplex_cproj_f(float complex z);
 float complex qhcomplex_cexp_f(float complex z);
 
 /**
+ * @brief       Computes the complex base-e exponential over the elements of
+ *              an input array of float complex values.
+ * @param[in]   input   Input array of float complex values.
+ * @param[out]  output  Output array of float complex values where results will be stored.
+ * @param[in]   size    Number of elements in input/output array.
+ * @return      Function status: returns 0 on successful execution, otherwise -1.
+ */
+int32_t qhcomplex_cexp_acf(float complex *restrict input, float complex *restrict output, uint32_t size);
+
+/**
  * @brief       Computes the complex natural (base-e) logarithm of z
  * @param[in]   z   Complex number
  * @return      The logarithm of input z
  */
 float complex qhcomplex_clog_f(float complex z);
+
+/**
+ * @brief       Computes the complex natural (base-e) logarithm over the
+ *              elements of an input array of float complex values.
+ * @param[in]   input   Input array of float complex values.
+ * @param[out]  output  Output array of float complex values where results will be stored.
+ * @param[in]   size    Number of elements in input/output array.
+ * @return      Function status: returns 0 on successful execution, otherwise -1.
+ */
+int32_t qhcomplex_clog_acf(float complex *restrict input, float complex *restrict output, uint32_t size);
 
 /**
  * @} //qhcomplex_exponential_functions
@@ -116,6 +139,16 @@ float complex qhcomplex_cpow_f(float complex z, float complex c);
 float complex qhcomplex_csqrt_f(float complex z);
 
 /**
+ * @brief       Computes the complex square root over the elements of an
+ *              input array of float complex values.
+ * @param[in]   input   Input array of float complex values.
+ * @param[out]  output  Output array of float complex values where results will be stored.
+ * @param[in]   size    Number of elements in input/output array.
+ * @return      Function status: returns 0 on successful execution, otherwise -1.
+ */
+int32_t qhcomplex_csqrt_acf(float complex *restrict input, float complex *restrict output, uint32_t size);
+
+/**
  * @} //qhcomplex_power_functions
  */
 
@@ -131,6 +164,16 @@ float complex qhcomplex_csqrt_f(float complex z);
 float complex qhcomplex_csin_f(float complex z);
 
 /**
+ * @brief       Computes the complex sine over the elements of an input
+ *              array of float complex values.
+ * @param[in]   input   Input array of float complex values.
+ * @param[out]  output  Output array of float complex values where results will be stored.
+ * @param[in]   size    Number of elements in input/output array.
+ * @return      Function status: returns 0 on successful execution, otherwise -1.
+ */
+int32_t qhcomplex_csin_acf(float complex *restrict input, float complex *restrict output, uint32_t size);
+
+/**
  * @brief       Computes the complex cosine of z
  * @param[in]   z   Complex number
  * @return      The cosine of input z
@@ -143,6 +186,16 @@ float complex qhcomplex_ccos_f(float complex z);
  * @return      The complex tangent of z
  */
 float complex qhcomplex_ctan_f(float complex z);
+
+/**
+ * @brief       Computes the complex tangent over the elements of an input
+ *              array of float complex values.
+ * @param[in]   input   Input array of float complex values.
+ * @param[out]  output  Output array of float complex values where results will be stored.
+ * @param[in]   size    Number of elements in input/output array.
+ * @return      Function status: returns 0 on successful execution, otherwise -1.
+ */
+int32_t qhcomplex_ctan_acf(float complex *restrict input, float complex *restrict output, uint32_t size);
 
 /**
  * @brief       Computes the complex arcsin of z

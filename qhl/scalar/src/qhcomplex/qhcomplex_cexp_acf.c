@@ -1,0 +1,38 @@
+/**=============================================================================
+@file
+    qhcomplex_cexp_acf.c
+
+@brief
+    Computes the complex base-e exponential over the elements of a
+    float complex array.
+
+Reference C code
+    int32_t qhcomplex_cexp_acf(float complex *restrict input, float complex *restrict output, uint32_t size)
+    {
+        if ((input == NULL) || (output == NULL) || (size == 0)) return -1;
+        for (uint32_t i = 0; i < size; i++) output[i] = qhcomplex_cexp_f(input[i]);
+        return 0;
+    }
+
+Copyright (c) 2026 Qualcomm Technologies Incorporated.
+All Rights Reserved. Qualcomm Proprietary and Confidential.
+=============================================================================**/
+
+#include <stdint.h>
+#include <stddef.h>
+#include "qhcomplex.h"
+
+int32_t qhcomplex_cexp_acf(float complex *restrict input, float complex *restrict output, uint32_t size)
+{
+    if ((input == NULL) || (output == NULL) || (size == 0))
+    {
+        return -1;
+    }
+
+    for (uint32_t i = 0; i < size; i++)
+    {
+        output[i] = qhcomplex_cexp_f(input[i]);
+    }
+
+    return 0;
+}
