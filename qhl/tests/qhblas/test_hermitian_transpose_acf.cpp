@@ -24,10 +24,8 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #define I _Complex_I
 
 #else
-extern "C" {
 #include <complex.h>
 #include "qhblas.h"
-}
 #endif
 
 static int32_t qhl_hermitian_transpose_acf(float complex *restrict input, float complex *restrict output,
