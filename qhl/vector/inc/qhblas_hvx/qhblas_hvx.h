@@ -13,6 +13,8 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #define _QHBLAS_HVX_H
 
 #include <stdint.h>
+#include <stddef.h>
+#include <complex.h>
 
 typedef uint32_t qf32_t;
 typedef uint16_t qf16_t;
@@ -1038,6 +1040,25 @@ int32_t qhblas_hvx_cholesky_decomposition_aqf32(qf32_t *restrict input_matrix, q
 int32_t qhblas_hvx_matrix_transpose_aqf32(qf32_t *restrict input_matrix, qf32_t *restrict output_matrix, uint32_t m, uint32_t n);
 
 /**
+ * @brief       HVX function that calculates the transpose of a 32-bit integer input matrix
+ *              and stores the result in the 32-bit integer output matrix.
+ * @param[in]   input_matrix    Input matrix of 32-bit integer values.
+ * @param[out]  output_matrix   Output matrix of 32-bit integer values where results will be stored.
+ * @param[in]   m               Number of rows in input matrix.
+ * @param[in]   n               Number of columns in input matrix.
+ * @return      Function status: returns 0 on successful execution, otherwise -1.
+ */
+int32_t qhblas_hvx_matrix_transpose_int32_outofplace(int32_t *restrict input_matrix, int32_t *restrict output_matrix, uint32_t m, uint32_t n);
+
+/**
+ * @brief       HVX function that calculates the in-place transpose of a square 32-bit integer input matrix.
+ * @param[in,out] matrix        Input/output matrix of 32-bit integer values.
+ * @param[in]   n               Number of rows and columns in the matrix.
+ * @return      Function status: returns 0 on successful execution, otherwise -1.
+ */
+int32_t qhblas_hvx_matrix_transpose_int32_inplace(int32_t *restrict matrix, uint32_t n);
+
+/**
  * @brief       HVX function that calculates forward substitution of 32-bit float lower triangular input matrix
  *              and stores the result in the 32-bit float output matrix.
  * @param[in]   input_matrix1    mXm Input matrix of 32-bit float values.
@@ -1103,6 +1124,86 @@ int32_t qhblas_hvx_matrix_sym_rank_k_update_af(float *restrict input_matrix1, fl
  * @return      Function status: returns 0 on successful execution, otherwise -1.
  */
 int32_t qhblas_hvx_matrix_sym_rank_k_update_aqf32(qf32_t *restrict input_matrix1, qf32_t *restrict input_matrix2, qf32_t *restrict output, uint32_t n, uint32_t m);
+
+/**
+ * @brief       HVX function that calculates product of a 32-bit float input matrix and the
+ *              transpose of a second 32-bit float input matrix (C = A * B^T), and stores the
+ *              result in the 32-bit float output matrix.
+ * @param[in]   input_matrix1    mXn Input matrix of 32-bit float values.
+ * @param[in]   input_matrix2    pXn Input matrix of 32-bit float values.
+ * @param[out]  output           mXp Output matrix of 32-bit float values where results will be stored.
+ * @param[in]   m                Number of rows in input_matrix1/output.
+ * @param[in]   n                Number of columns in input_matrix1/input_matrix2.
+ * @param[in]   p                Number of rows in input_matrix2 and columns in output.
+ * @return      Function status: returns 0 on successful execution, otherwise -1.
+ */
+int32_t qhblas_hvx_matmul_transpose_af(float *input_matrix1, float *input_matrix2, float *output, uint32_t m, uint32_t n, uint32_t p);
+
+/**
+ * @brief       HVX function that calculates the inverse of a square 32-bit float input matrix
+ *              via Gauss-Jordan elimination, and stores the result in the 32-bit float output matrix.
+ * @param[in]   input_matrix    nXn Input matrix of 32-bit float values.
+ * @param[out]  output_matrix   nXn Output matrix of 32-bit float values where the inverse will be stored.
+ * @param[in]   scratch         Caller-allocated, VLEN-byte aligned scratch buffer of n*(2*n) floats.
+ * @param[in]   n                Number of rows and columns in input/output matrix.
+ * @return      Function status: returns 0 on successful execution, otherwise -1 (NULL input or singular matrix).
+ */
+int32_t qhblas_hvx_matrix_inverse_nxn_af(float *restrict input_matrix, float *restrict output_matrix, float *restrict scratch, uint32_t n);
+
+/**
+ * @brief       HVX function that solves the linear system Ax = b for a square 32-bit float
+ *              input matrix and right-hand-side vector, via LU decomposition with partial
+ *              pivoting, and stores the solution in the 32-bit float output vector.
+ * @param[in]   input_matrix    nXn Input matrix of 32-bit float values.
+ * @param[in]   input_vector    1Xn Input vector of 32-bit float values.
+ * @param[out]  output_vector   1Xn Output vector of 32-bit float values where the solution will be stored.
+ * @param[in]   lu_scratch      Caller-allocated, VLEN-byte aligned scratch buffer of n*n floats.
+ * @param[in]   piv_scratch     Caller-allocated scratch buffer of n int32_t values.
+ * @param[in]   n                Number of rows and columns in input_matrix.
+ * @return      Function status: returns 0 on successful execution, otherwise -1 (NULL input or singular matrix).
+ */
+int32_t qhblas_hvx_lu_solve_af(float *restrict input_matrix, float *restrict input_vector, float *restrict output_vector, float *restrict lu_scratch, int32_t *restrict piv_scratch, uint32_t n);
+
+/**
+ * @brief       HVX function that solves xB = A for x (right matrix division) of two 32-bit
+ *              float input matrices, computed as x = A * B^-1, and stores the result in the
+ *              32-bit float output matrix.
+ * @param[in]   input_matrix_a  mXn Input matrix of 32-bit float values.
+ * @param[in]   input_matrix_b  nXn Input matrix of 32-bit float values.
+ * @param[out]  output_matrix   mXn Output matrix of 32-bit float values where results will be stored.
+ * @param[in]   scratch         Caller-allocated, VLEN-byte aligned scratch buffer of 2*n*n + 4*n floats.
+ * @param[in]   piv_scratch     Caller-allocated scratch buffer of n int32_t values.
+ * @param[in]   m                Number of rows in input_matrix_a/output_matrix.
+ * @param[in]   n                Number of columns in input_matrix_a/output_matrix and rows/columns in input_matrix_b.
+ * @return      Function status: returns 0 on successful execution, otherwise -1.
+ */
+int32_t qhblas_hvx_matrix_rdiv_af(float *restrict input_matrix_a, float *restrict input_matrix_b, float *restrict output_matrix, float *restrict scratch, int32_t *restrict piv_scratch, uint32_t m, uint32_t n);
+
+/**
+ * @brief       HVX function that calculates the product of a Hermitian complex input matrix
+ *              and a general complex input matrix (C = H * B), and stores the result in the
+ *              complex output matrix.
+ * @param[in]   H    mXk Input Hermitian matrix of float complex values.
+ * @param[in]   B    kXn Input matrix of float complex values.
+ * @param[out]  C    mXn Output matrix of float complex values where results will be stored.
+ * @param[in]   m    Number of rows in H/C.
+ * @param[in]   k    Number of columns in H and rows in B.
+ * @param[in]   n    Number of columns in B/C.
+ * @return      Function status: returns 0 on successful execution, otherwise -1.
+ */
+int32_t qhblas_hvx_hermitian_matmul_acf(_Complex float *restrict H, _Complex float *restrict B, _Complex float *restrict C, uint32_t m, uint32_t k, uint32_t n);
+
+/**
+ * @brief       HVX function that calculates the conjugate (Hermitian) transpose of a complex
+ *              input matrix, and stores the result in the complex output matrix.
+ * @param[in]   input    mXn Input matrix of float complex values.
+ * @param[out]  output   nXm Output matrix of float complex values where results will be stored.
+ * @param[in]   m        Number of rows in input matrix.
+ * @param[in]   n        Number of columns in input matrix.
+ * @return      Function status: returns 0 on successful execution, otherwise -1.
+ */
+int32_t qhblas_hvx_hermitian_transpose_acf(_Complex float *restrict input, _Complex float *restrict output, uint32_t m, uint32_t n);
+
 /**
  * @}
  */

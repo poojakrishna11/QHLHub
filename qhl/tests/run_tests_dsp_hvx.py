@@ -194,7 +194,7 @@ def check_libs(lib):
 def run_all(is_benchmark=None):
 
     #Run the tests corresponding to below libraries
-    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing', 'qhdsp_hvx/fft']
+    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhcomplex_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing', 'qhdsp_hvx/fft']
     run_sub_lib(LIBS, is_benchmark)
     return 0
 
@@ -313,14 +313,14 @@ def run_single_test(test_name, test_type, is_benchmark):
 
 
 def run_accuracy_tests_on_simulator():
-    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing'] #qhdsp_hvx/lms kernels are excluded as they take too much time on simulator. Suggested to run those individually.
+    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhcomplex_hvx', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing'] #qhdsp_hvx/lms kernels are excluded as they take too much time on simulator. Suggested to run those individually.
     run_sub_lib(LIBS, sim_test=True)
     return 0
     
 
 
 def run_benchmark_tests_on_simulator():
-    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing']
+    LIBS = ['qhmath_hvx', 'qhblas_hvx', 'qhcomplex_hvx', 'qhdsp_hvx/lms', 'qhdsp_hvx/filters', 'qhdsp_hvx/image_processing']
     run_sub_lib(LIBS, is_benchmark=True, sim_test=True)
     return 0
 

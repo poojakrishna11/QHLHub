@@ -1,0 +1,136 @@
+/**=============================================================================
+@file
+    test_clog_acf.cpp
+
+@brief
+    Accuracy test for qhcomplex_hvx_clog_acf (vector) and
+                qhcomplex_clog_acf (scalar) function
+
+Copyright (c) 2026 Qualcomm Technologies Incorporated.
+All Rights Reserved. Qualcomm Proprietary and Confidential.
+=============================================================================**/
+
+#include <gtest/gtest.h>
+#include <cmath>
+#include <complex>
+#include <cstdint>
+#include <cstddef>
+#include <cstdlib>
+extern "C" {
+#if RUN_ON_HVX != 1
+#include "qhcomplex.h"
+#else
+#include "qhcomplex_hvx.h"
+#endif
+}
+#ifdef complex
+#undef complex
+#endif
+#ifdef I
+#undef I
+#endif
+#ifdef _Complex_I
+#undef _Complex_I
+#endif
+#include "qhl_common.h"
+
+#ifndef ARR_LEN
+#define ARR_LEN 100
+#endif
+
+static int32_t qhl_clog_acf(_Complex float *input, _Complex float *output, uint32_t size) {
+#if (RUN_ON_HVX == 1)
+    return qhcomplex_hvx_clog_acf(input, output, size);
+#else
+    return qhcomplex_clog_acf(input, output, size);
+#endif
+}
+
+#if (RUN_ON_HVX == 1)
+static _Complex float input[ARR_LEN] __attribute__((aligned(128)));
+static _Complex float output[ARR_LEN] __attribute__((aligned(128)));
+#else
+static _Complex float input[ARR_LEN];
+static _Complex float output[ARR_LEN];
+#endif
+static _Complex float ref[ARR_LEN];
+
+static void fill_input(_Complex float *arr, uint32_t length)
+{
+    for (uint32_t i = 0; i < length; i++) {
+        float real = (float)(i % 20) / 10.0f + 0.1f;
+        float imag = (float)(i % 30) / 15.0f - 1.0f;
+        arr[i] = (_Complex float){real, imag};
+    }
+}
+
+static void generate_ref_output(const _Complex float *in, _Complex float *out, uint32_t length)
+{
+    for (uint32_t i = 0; i < length; i++) {
+        std::complex<float> r = std::log(std::complex<float>(__real__ in[i], __imag__ in[i]));
+        out[i] = (_Complex float){r.real(), r.imag()};
+    }
+}
+
+TEST(QhcomplexClogAcf, InvalidInputs)
+{
+    EXPECT_EQ(qhl_clog_acf(nullptr, output, ARR_LEN), -1);
+    EXPECT_EQ(qhl_clog_acf(input, nullptr, ARR_LEN), -1);
+    EXPECT_EQ(qhl_clog_acf(nullptr, nullptr, ARR_LEN), -1);
+    EXPECT_EQ(qhl_clog_acf(input, output, 0), -1);
+    EXPECT_EQ(qhl_clog_acf(nullptr, output, 0), -1);
+    EXPECT_EQ(qhl_clog_acf(input, nullptr, 0), -1);
+    EXPECT_EQ(qhl_clog_acf(nullptr, nullptr, 0), -1);
+}
+
+TEST(QhcomplexClogAcf, ValidInputs)
+{
+    fill_input(input, ARR_LEN);
+    generate_ref_output(input, ref, ARR_LEN);
+
+    EXPECT_EQ(qhl_clog_acf(input, output, ARR_LEN), 0);
+
+    for (uint32_t i = 0; i < ARR_LEN; i++) {
+        float dut_real = __real__ output[i];
+        float dut_imag = __imag__ output[i];
+        float ref_real = __real__ ref[i];
+        float ref_imag = __imag__ ref[i];
+
+        if (std::isnan(ref_real) || std::isnan(ref_imag)) {
+            continue;
+        }
+
+        if (std::isinf(ref_real) || std::isinf(ref_imag)) {
+            continue;
+        }
+
+        float real_diff = std::fabs(dut_real - ref_real);
+        float imag_diff = std::fabs(dut_imag - ref_imag);
+        float ref_mag = std::sqrt(ref_real * ref_real + ref_imag * ref_imag);
+        float rel_error = std::sqrt(real_diff * real_diff + imag_diff * imag_diff) / (ref_mag + 1e-10f);
+
+        // Tolerance: 5% relative error. The HVX port keeps the source kernel's
+        // crude atan2/log polynomial approximations (documented upstream as
+        // "demonstration quality"), so a generous bound is used here.
+        EXPECT_LE(rel_error, 0.05f)
+            << "Index " << i
+            << " Input (" << __real__ input[i] << ", " << __imag__ input[i] << ")"
+            << " dut=(" << dut_real << ", " << dut_imag << ")"
+            << " ref=(" << ref_real << ", " << ref_imag << ")";
+    }
+}
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+#if (RUN_ON_HVX == 1)
+  #if __HEXAGON_ARCH__ >= 68
+    return RUN_ALL_TESTS();
+  #else
+    std::cout << "HVX complex not supported for this architecture\n";
+    return 0;
+  #endif
+#else
+    return RUN_ALL_TESTS();
+#endif
+}

@@ -36,6 +36,7 @@ set(incs
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/qhmath_hvx
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/qhblas_hvx
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/qhdsp_hvx
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc/qhcomplex_hvx
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/internal
     )
 
@@ -47,12 +48,14 @@ set(QHL_LIBS
         qhmath_hvx
         qhblas_hvx
         qhdsp_hvx
+        qhcomplex_hvx
    )
 
 if(${HEXAGON_ARCH} MATCHES v68)
         file(GLOB qhmath_hvx_SRCS src/qhmath_hvx/*.c src/qhmath_hvx/xqf/*.c)
         file(GLOB qhblas_hvx_SRCS src/qhblas_hvx/*.c src/qhblas_hvx/xqf/*.c)
-        file(GLOB qhdsp_hvx_SRCS src/qhdsp_hvx/image_processing/*.c  src/qhdsp_hvx/lms/*.c src/qhdsp_hvx/lms/xqf/*.c src/qhdsp_hvx/fft/*.c src/qhdsp_hvx/fft/xqf/*.c src/qhdsp_hvx/fft/*.S src/qhdsp_hvx/filters/*.c src/qhdsp_hvx/filters/xqf/*.c src/qhdsp_hvx/sparse_convolution/*.c)
+        file(GLOB qhdsp_hvx_SRCS src/qhdsp_hvx/image_processing/*.c  src/qhdsp_hvx/lms/*.c src/qhdsp_hvx/lms/xqf/*.c src/qhdsp_hvx/fft/*.c src/qhdsp_hvx/fft/xqf/*.c src/qhdsp_hvx/fft/*.S src/qhdsp_hvx/filters/*.c src/qhdsp_hvx/filters/xqf/*.c src/qhdsp_hvx/sparse_convolution/*.c src/qhdsp_hvx/decimation/*.c src/qhdsp_hvx/interpolation/*.c)
+        file(GLOB qhcomplex_hvx_SRCS src/qhcomplex_hvx/*.c)
 else()
         file(GLOB qhmath_hvx_SRCS src/qhmath_hvx/*.c src/qhmath_hvx/xqf/*.c)
         list(FILTER qhmath_hvx_SRCS EXCLUDE REGEX "_vf.c$")
@@ -61,9 +64,10 @@ else()
         file(GLOB qhblas_hvx_SRCS src/qhblas_hvx/*.c src/qhblas_hvx/xqf/*.c)
         list(FILTER qhblas_hvx_SRCS EXCLUDE REGEX "_vf.c$")
         list(FILTER qhblas_hvx_SRCS EXCLUDE REGEX "_vhf.c$")
-        file(GLOB qhdsp_hvx_SRCS src/qhdsp_hvx/image_processing/*.c  src/qhdsp_hvx/lms/*.c src/qhdsp_hvx/lms/xqf/*.c src/qhdsp_hvx/fft/*.c src/qhdsp_hvx/fft/xqf/*.c src/qhdsp_hvx/fft/*.S src/qhdsp_hvx/filters/*.c src/qhdsp_hvx/filters/xqf/*.c src/qhdsp_hvx/sparse_convolution/*.c)
+        file(GLOB qhdsp_hvx_SRCS src/qhdsp_hvx/image_processing/*.c  src/qhdsp_hvx/lms/*.c src/qhdsp_hvx/lms/xqf/*.c src/qhdsp_hvx/fft/*.c src/qhdsp_hvx/fft/xqf/*.c src/qhdsp_hvx/fft/*.S src/qhdsp_hvx/filters/*.c src/qhdsp_hvx/filters/xqf/*.c src/qhdsp_hvx/sparse_convolution/*.c src/qhdsp_hvx/decimation/*.c src/qhdsp_hvx/interpolation/*.c)
         list(FILTER qhdsp_hvx_SRCS EXCLUDE REGEX "_vf.c$")
         list(FILTER qhdsp_hvx_SRCS EXCLUDE REGEX "_vhf.c$")
+        file(GLOB qhcomplex_hvx_SRCS src/qhcomplex_hvx/*.c)
 endif()
 
 if(${HEXAGON_ARCH} STRGREATER_EQUAL v79)

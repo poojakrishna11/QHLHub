@@ -63,7 +63,7 @@ static void generate_ref_output(uint32_t m)
         for (int j = 0; j <= i; j++) {
             float s = dotprod(&ref_output[i * m], &ref_output[j * m], j);
             if (i == j)
-                ref_output[i * m + j] = qhmath_sqrt_f(input_arr[i * m + i] - s);
+                ref_output[i * m + j] = (float)sqrtf(input_arr[i * m + i] - s);
             else
                 ref_output[i * m + j] = (1.0f / ref_output[j * m + j]) * (input_arr[i * m + j] - s);
         }

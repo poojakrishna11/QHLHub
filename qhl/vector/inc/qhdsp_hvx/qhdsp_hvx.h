@@ -707,6 +707,88 @@ int32_t qhdsp_hvx_bkfir_ah(const int16_t *input, const int16_t *coeffs, uint32_t
 int32_t qhdsp_hvx_bkfir_aw(const int32_t *input, const int32_t *coeffs, uint32_t taps, uint32_t length, int32_t *output);
 
 /**
+ * @brief           [HVX] 1D convolution of a real float input signal with a real float
+ *                  kernel (plain sliding-window dot product, no kernel flip).
+ *                  output[i] = sum(input[i+k] * kernel[k]) for k=0..ksize-1, i=0..n-1.
+ * @param[in]       input  - input buffer, must contain at least (n+ksize-1) valid elements
+ * @param[in]       kernel - kernel buffer of ksize elements
+ * @param[out]      output - output buffer of n elements
+ * @param[in]       n      - number of output elements
+ * @param[in]       ksize  - kernel size
+ * @note
+ *                  - Assumptions:
+ *                                  1. input, kernel and output should be aligned to 128 bytes.
+ */
+int32_t qhdsp_hvx_conv1d_af(const float *restrict input, const float *restrict kernel, float *restrict output, uint32_t n, uint32_t ksize);
+
+/**
+ * @brief           [HVX] Cross-correlation of two real float signals across lags 0..max_lag.
+ *                  result[lag] = sum(a[i] * b[i+lag]) for i=0..n-lag-1.
+ * @param[in]       a       - first input buffer of n elements
+ * @param[in]       b       - second input buffer of at least (n+max_lag) elements
+ * @param[out]      result  - output buffer of (max_lag+1) elements
+ * @param[in]       n       - number of elements in a
+ * @param[in]       max_lag - maximum lag to compute (inclusive)
+ * @note
+ *                  - Assumptions:
+ *                                  1. a, b and result should be aligned to 128 bytes.
+ */
+int32_t qhdsp_hvx_cross_corr_af(const float *restrict a, const float *restrict b, float *restrict result, uint32_t n, uint32_t max_lag);
+
+/**
+ * @brief           [HVX] Complex FIR filter with separate real/imaginary input, tap and
+ *                  output arrays (not interleaved).
+ *                  out[i] = sum(in[i+k] * taps[k]) (complex multiply) for k=0..num_taps-1.
+ * @param[in]       input_re  - real part of input buffer, must contain at least (n+num_taps-1) elements
+ * @param[in]       input_im  - imaginary part of input buffer, must contain at least (n+num_taps-1) elements
+ * @param[in]       taps_re   - real part of tap buffer of num_taps elements
+ * @param[in]       taps_im   - imaginary part of tap buffer of num_taps elements
+ * @param[out]      output_re - real part of output buffer of n elements
+ * @param[out]      output_im - imaginary part of output buffer of n elements
+ * @param[in]       n         - number of output elements
+ * @param[in]       num_taps  - number of taps
+ * @note
+ *                  - Assumptions:
+ *                                  1. All buffers should be aligned to 128 bytes.
+ */
+int32_t qhdsp_hvx_fir_complex_af(const float *restrict input_re, const float *restrict input_im,
+                                 const float *restrict taps_re, const float *restrict taps_im,
+                                 float *restrict output_re, float *restrict output_im,
+                                 uint32_t n, uint32_t num_taps);
+
+/**
+ * @brief           [HVX] Direct form II transposed biquad IIR filter for a real float signal.
+ *                  y[n] = b0*x[n] + xn1; xn1 = b1*x[n] + a1... (see state layout note).
+ * @param[in]       input  - input buffer of n elements
+ * @param[out]      output - output buffer of n elements
+ * @param[in]       n      - number of samples to process
+ * @param[in]       b0,b1,b2,a1,a2 - biquad coefficients
+ * @param[in,out]   state  - 4-float state buffer [xn1, xn2, yn1, yn2], updated in place
+ * @note
+ *                  - Assumptions:
+ *                                  1. input and output should be aligned to 128 bytes.
+ */
+int32_t qhdsp_hvx_iir_biquad_af(const float *restrict input, float *restrict output, uint32_t n,
+                                float b0, float b1, float b2, float a1, float a2, float *restrict state);
+
+/**
+ * @brief           [HVX] Direct form II transposed biquad IIR filter applied independently
+ *                  to 16 parallel complex channels (interleaved real/imag per channel).
+ * @param[in]       input  - input buffer of n*16 complex samples (32 floats per sample group), interleaved per-channel real/imag
+ * @param[out]      output - output buffer, same layout as input
+ * @param[in]       n      - number of samples to process per channel
+ * @param[in]       b0_r,b0_i,b1_r,b1_i,b2_r,b2_i,a1_r,a1_i,a2_r,a2_i - complex biquad coefficients
+ * @param[in,out]   state  - 64-float state buffer (16 channels x re/im, w1 then w2), updated in place
+ * @note
+ *                  - Assumptions:
+ *                                  1. input, output and state should be aligned to 128 bytes.
+ */
+int32_t qhdsp_hvx_iir_biquad_complex_af(const float *restrict input, float *restrict output, uint32_t n,
+                                        float b0_r, float b0_i, float b1_r, float b1_i,
+                                        float b2_r, float b2_i, float a1_r, float a1_i,
+                                        float a2_r, float a2_i, float *restrict state);
+
+/**
  * @brief           [HVX] Sparse Submanifold Convolution scatter operation, calculates ouput values for inputs and scatter accumulates
  *                  in memory.
  * @param[in]       input_idxs    - input indexes(x1,y1,x2,y2,.....)
@@ -779,6 +861,84 @@ int32_t qhdsp_hvx_sparse_conv_gather_ah(uint16_t *restrict  input_idxs, uint32_t
 int32_t qhdsp_hvx_sparse_conv_ah(uint16_t *restrict input_idxs, uint32_t input_idxs_sz, int16_t *restrict input_vals, uint32_t width,
                                  uint32_t height, int16_t *restrict mask, int32_t mask_size, int32_t *restrict output_vals, void *scratchpad,
                                  uint32_t scratchpad_sz);
+/**
+ * @}
+ */
+
+/** @defgroup qhdsp_hvx_decimation_functions QHDSP_HVX decimation functions
+ *  @brief QHDSP_HVX functions for polyphase FIR decimation
+ *  @{
+ */
+
+/**
+ * @brief           [HVX] Polyphase FIR decimation of a real float signal by factor M.
+ * @param[in]       input      - input buffer of input_len real elements
+ * @param[out]      output     - output buffer of (input_len/M) real elements
+ * @param[in]       coeffs     - polyphase coefficient buffer of (P*N) elements
+ * @param[in]       input_len  - number of input elements
+ * @param[in]       M          - decimation factor
+ * @param[in]       P          - number of polyphase branches
+ * @param[in]       N          - number of taps per polyphase branch
+ * @note
+ *                  - Assumptions:
+ *                                  1. input, output and coeffs should be aligned to 128 bytes.
+ */
+int32_t qhdsp_hvx_polyphase_fir_decim_af(const float *restrict input, float *restrict output, const float *restrict coeffs,
+                                         uint32_t input_len, uint32_t M, uint32_t P, uint32_t N);
+
+/**
+ * @brief           [HVX] Polyphase FIR decimation of a complex-interleaved float signal by factor M.
+ * @param[in]       input      - input buffer of input_len complex-interleaved elements (2*input_len floats)
+ * @param[out]      output     - output buffer of (input_len/M) complex-interleaved elements
+ * @param[in]       coeffs     - real-valued FIR coefficient buffer of n_taps elements
+ * @param[in]       input_len  - number of complex input samples
+ * @param[in]       M          - decimation factor
+ * @param[in]       n_taps     - number of FIR taps
+ * @note
+ *                  - Assumptions:
+ *                                  1. input, output and coeffs should be aligned to 128 bytes.
+ */
+int32_t qhdsp_hvx_polyphase_fir_decim_complex_af(const float *restrict input, float *restrict output, const float *restrict coeffs,
+                                                 uint32_t input_len, uint32_t M, uint32_t n_taps);
+
+/**
+ * @}
+ */
+
+/** @defgroup qhdsp_hvx_interpolation_functions QHDSP_HVX interpolation functions
+ *  @brief QHDSP_HVX functions for polyphase FIR interpolation
+ *  @{
+ */
+
+/**
+ * @brief           [HVX] Polyphase FIR interpolation of a real float signal by factor L.
+ * @param[in]       input      - input buffer of input_len real elements
+ * @param[out]      output     - output buffer of (input_len*L) real elements, phase-grouped
+ * @param[in]       coeffs     - polyphase coefficient buffer of (L*N) elements
+ * @param[in]       input_len  - number of input elements
+ * @param[in]       L          - interpolation factor
+ * @param[in]       N          - number of taps per polyphase branch
+ * @note
+ *                  - Assumptions:
+ *                                  1. input, output and coeffs should be aligned to 128 bytes.
+ *                                  2. Output is phase-grouped; use qhdsp_hvx_polyphase_interleave_af to interleave.
+ */
+int32_t qhdsp_hvx_polyphase_fir_interp_af(const float *restrict input, float *restrict output, const float *restrict coeffs,
+                                          uint32_t input_len, uint32_t L, uint32_t N);
+
+/**
+ * @brief           [HVX] Interleaves a phase-grouped signal (as produced by
+ *                  qhdsp_hvx_polyphase_fir_interp_af) into sample order.
+ * @param[in]       phase_grouped - input buffer of length elements, phase-grouped
+ * @param[out]      interleaved   - output buffer of length elements, in sample order
+ * @param[in]       length        - number of elements
+ * @param[in]       L             - interpolation factor
+ * @note
+ *                  - Assumptions:
+ *                                  1. phase_grouped and interleaved should be aligned to 128 bytes.
+ */
+int32_t qhdsp_hvx_polyphase_interleave_af(const float *restrict phase_grouped, float *restrict interleaved, uint32_t length, uint32_t L);
+
 /**
  * @}
  */

@@ -96,10 +96,10 @@ LIBPOSIX_DIR=$(HEXAGON_SDK_ROOT)/rtos/qurt/computev$(Q6VERSION)/lib/pic
 
 INC_DIRS = qhmath qhcomplex qhdsp qhblas internal
 LIBS = qhdsp qhcomplex qhblas qhmath
-LIBS_HVX = qhdsp_hvx qhblas_hvx qhmath_hvx
+LIBS_HVX = qhdsp_hvx qhblas_hvx qhmath_hvx qhcomplex_hvx
 
 ifeq ($(RUN_ON_HVX),1)
-INC_DIRS += qhdsp_hvx qhblas_hvx qhmath_hvx
+INC_DIRS += qhdsp_hvx qhblas_hvx qhmath_hvx qhcomplex_hvx
 else
 endif
 
@@ -139,7 +139,7 @@ INCLUDES += -I$(HEXAGON_SDK_ROOT)/incs -I$(HEXAGON_SDK_ROOT)/incs/HAP -I$(HEXAGO
 INCLUDES += -I$(HEXAGON_SDK_ROOT)/incs/stddef
 ifeq ($(RUN_ON_HVX),1)
 INCLUDES += -I$(HEXAGON_SDK_ROOT)/libs/qhl/scalar/inc/qhblas -I$(HEXAGON_SDK_ROOT)/libs/qhl/scalar/inc/qhmath -I$(HEXAGON_SDK_ROOT)/libs/qhl/scalar/inc/qhcomplex
-INCLUDES += -I$(HEXAGON_SDK_ROOT)/libs/qhl/vector/inc/qhmath_hvx -I$(HEXAGON_SDK_ROOT)/libs/qhl/vector/inc/qhblas_hvx
+INCLUDES += -I$(HEXAGON_SDK_ROOT)/libs/qhl/vector/inc/qhmath_hvx -I$(HEXAGON_SDK_ROOT)/libs/qhl/vector/inc/qhblas_hvx -I$(HEXAGON_SDK_ROOT)/libs/qhl/vector/inc/qhcomplex_hvx
 endif
 INCLUDES += -I$(TARGET_DIR) -I$(DEFAULT_HEXAGON_TOOLS_ROOT)/Tools/target/hexagon/lib/
 # Add GoogleTest include directory
