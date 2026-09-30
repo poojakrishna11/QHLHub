@@ -14,7 +14,7 @@ Reference C code
         return 0;
     }
 
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
+Copyright Qualcomm Technologies Incorporated.
 All Rights Reserved. Qualcomm Proprietary and Confidential.
 =============================================================================**/
 

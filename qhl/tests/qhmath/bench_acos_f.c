@@ -23,23 +23,16 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 	#include "qhmath.h"
 #endif
 #include "qhl_common.h"
+#include "qhl_woker_pool_frame.h"
 
 #define ARR_LEN       1024
-#define NR_ITERATIONS 10000
 
+#if (RUN_ON_HVX != 1)
 /*typedef struct
 {
     float lo;
     float hi;
 } range_float_t;*/
-static float qhl_acos_f(float x)
-{    
-    #if (RUN_ON_HVX == 1)
-        return 0;
-    #else 
-        return qhmath_acos_f(x);
-    #endif
-}
 
 range_float_t ranges[] = {
   {-1.0f, 1.0f},
@@ -48,46 +41,37 @@ range_float_t ranges[] = {
 #define RANGE_CNT (sizeof(ranges) / sizeof(*ranges))
 
 static float a[ARR_LEN];
-static float r[ARR_LEN];
+#endif
 
-int main(void)
+int main(int argc, char const *argv[])
 {
+    uint32_t requested_threads = 1;
+
+    // Parse thread count from argv if provided
+    for (int i = 1; i < argc; i++) {
+        if (strncmp(argv[i], "threads=", 8) == 0) {
+            requested_threads = atoi(argv[i] + 8);
+            FARF(HIGH, "Threads Requested is %d",requested_threads);
+            break;
+        }
+    }
+    
+    qhl_wp_set_num_threads(requested_threads);
+
     #if (RUN_ON_HVX == 1)
         printf("Not supported for vector\n");
         return 0;
-    #endif
-
-    for (int i = 0; i < ARR_LEN; ++i)
-    {
-        uint32_t range_index = i % RANGE_CNT;
-        float lo = ranges[range_index].lo;
-        float hi = ranges[range_index].hi;
-        a[i] = lo + (hi - lo) * ((float)rand() / (float)RAND_MAX);
-    }
-
-    r[0] = qhl_acos_f(a[0]);
-
-    measurement_start();
-    for (int i = 0; i < NR_ITERATIONS; ++i)
-    {
-        for (int j = 0; j < ARR_LEN; ++j)
+    #else
+        for (int i = 0; i < ARR_LEN; ++i)
         {
-            r[j] = qhl_acos_f(a[j]);
+            uint32_t range_index = i % RANGE_CNT;
+            float lo = ranges[range_index].lo;
+            float hi = ranges[range_index].hi;
+            a[i] = lo + (hi - lo) * ((float)rand() / (float)RAND_MAX);
         }
-    }
-    measurement_finish();
 
-    uint64_t total_cycles = measurement_get_cycles();
-    double   total_us     = measurement_get_us();
-    double cpc  = (double)total_cycles / (double)NR_ITERATIONS;
-    double cpm  = cpc  / (double)ARR_LEN;
-    double uspc = total_us             / (double)NR_ITERATIONS;
-    double uspm = uspc / (double)ARR_LEN;
-    printf("Benchmark: qhmath_acos_f  (arr_len=%d, iterations=%d)\n", ARR_LEN, NR_ITERATIONS);
-    printf("  CPC  (cycles/call)    : %10.4f\n", cpc);
-    printf("  CPM  (cycles/element) : %10.4f\n", cpm);
-    printf("  USPC (us/call)        : %10.6f\n", uspc);
-    printf("  USPM (us/element)     : %10.6f\n", uspm);
+        QHL_WP_RUN_UNARY_SINGLE_SIZE(qhmath_acos_f, a, ARR_LEN, float, float, NULL);
+    #endif
 
     return 0;
 }

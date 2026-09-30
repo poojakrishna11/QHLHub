@@ -22,16 +22,11 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 	#include "qhmath.h"
 #endif
 #include "qhl_common.h"
+#include "qhl_woker_pool_frame.h"
 
 #define ARR_LEN       1024
-#define NR_ITERATIONS 10000
 
-/*typedef struct
-{
-    int16_t lo;
-    int16_t hi;
-} range_int16_t;*/
-
+#if (RUN_ON_HVX != 1)
 range_int16_t ranges[] =
 {
     {-32768, 32767}
@@ -41,24 +36,27 @@ range_int16_t ranges[] =
 
 static __attribute__((__aligned__(8))) int16_t input_x[ARR_LEN];
 static __attribute__((__aligned__(8))) int16_t input_y[ARR_LEN];
-static __attribute__((__aligned__(8))) int16_t output[ARR_LEN];
+#endif
 
-static int32_t qhl_atan2_ah(int16_t *input_x, int16_t *input_y, int16_t *output, uint32_t size)
+int main(int argc, char const *argv[])
 {
-    #if (RUN_ON_HVX == 1)
-        return 0;
-    #else
-        return qhmath_atan2_ah(input_x, input_y, output, size);
-    #endif
-}
+    uint32_t requested_threads = 1;
 
-int main(void)
-{
-    #if (RUN_ON_HVX == 1)
-        printf("Not supported for vector\n");
-        return 0;
-    #endif
+    // Parse thread count from argv if provided
+    for (int i = 1; i < argc; i++) {
+        if (strncmp(argv[i], "threads=", 8) == 0) {
+            requested_threads = atoi(argv[i] + 8);
+            FARF(HIGH, "Threads Requested is %d",requested_threads);
+            break;
+        }
+    }
+    
+    qhl_wp_set_num_threads(requested_threads);
 
+#if (RUN_ON_HVX == 1)
+    printf("Not supported for vector\n");
+    return 0;
+#else
     for (int i = 0; i < ARR_LEN; ++i)
     {
         uint32_t ri = i % RANGE_CNT;
@@ -68,26 +66,7 @@ int main(void)
         input_y[i] = lo + (int16_t)((rand() % (hi - lo + 1)));
     }
 
-    qhl_atan2_ah(input_x, input_y, output, ARR_LEN);
-
-    measurement_start();
-    for (int i = 0; i < NR_ITERATIONS; ++i)
-    {
-        qhl_atan2_ah(input_x, input_y, output, ARR_LEN);
-    }
-    measurement_finish();
-
-    uint64_t total_cycles = measurement_get_cycles();
-    double   total_us     = measurement_get_us();
-    double cpc  = (double)total_cycles / (double)NR_ITERATIONS;
-    double cpm  = cpc  / (double)ARR_LEN;
-    double uspc = total_us             / (double)NR_ITERATIONS;
-    double uspm = uspc / (double)ARR_LEN;
-    printf("Benchmark: qhl_atan2_ah  (arr_len=%d, iterations=%d)\n", ARR_LEN, NR_ITERATIONS);
-    printf("  CPC  (cycles/call)    : %10.4f\n", cpc);
-    printf("  CPM  (cycles/element) : %10.4f\n", cpm);
-    printf("  USPC (us/call)        : %10.6f\n", uspc);
-    printf("  USPM (us/element)     : %10.6f\n", uspm);
-
+    QHL_WP_RUN_BINARY_SINGLE_SIZE(qhmath_atan2_ah, input_x, input_y, ARR_LEN, int16_t, int16_t, int16_t, NULL);
+#endif
     return 0;
 }

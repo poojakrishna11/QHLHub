@@ -19,6 +19,8 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <string.h>
+#include "qhl_woker_pool_frame.h"
 
 #include "qhl_common.h"
 #if RUN_ON_HVX == 1
@@ -28,7 +30,6 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #endif
 
 #define ARR_LEN       1024
-#define NR_ITERATIONS 10000
 
 static range_float_t ranges0[] = {
     { -1.5f, 1.5f }
@@ -40,51 +41,61 @@ static range_float_t ranges1[] = {
 
 #if RUN_ON_HVX == 1
 static float complex input[ARR_LEN] __attribute__((aligned(128)));
-static float complex output[ARR_LEN] __attribute__((aligned(128)));
 #else
 static float complex input[ARR_LEN];
-static float complex output[ARR_LEN];
 #endif
 
-static int32_t qhl_ctan_acf(float complex *input, float complex *output, uint32_t size)
+static intptr_t qhl_ctan_adapter(
+    void *input_ptr, void *output_ptr, size_t size, void *params)
 {
-#if RUN_ON_HVX == 1
-    return qhcomplex_hvx_ctan_acf(input, output, size);
-#else
-    return qhcomplex_ctan_acf(input, output, size);
-#endif
+    // size parameter is the array length
+    (void)params;  // Not used
+    
+    #if RUN_ON_HVX == 1
+        return (intptr_t)qhcomplex_hvx_ctan_acf(
+            (float complex *)input_ptr,
+            (float complex *)output_ptr,
+            (uint32_t)size);
+    #else
+        return (intptr_t)qhcomplex_ctan_acf(
+            (float complex *)input_ptr,
+            (float complex *)output_ptr,
+            (uint32_t)size);
+    #endif
 }
 
-int main(void)
+int main(int argc, char const *argv[])
 {
+    uint32_t requested_threads = 1;
+    for (int i = 1; i < argc; i++) {
+        if (strncmp(argv[i], "threads=", 8) == 0) {
+            requested_threads = atoi(argv[i] + 8);
+            FARF(HIGH, "Requested threads: %u", requested_threads);
+            break;
+        }
+    }
+    qhl_wp_set_num_threads(requested_threads);
     for (uint32_t i = 0; i < ARR_LEN; ++i)
     {
         float real = ranges0[0].lo + (ranges0[0].hi - ranges0[0].lo) * ((float)rand() / (float)RAND_MAX);
         float imag = ranges1[0].lo + (ranges1[0].hi - ranges1[0].lo) * ((float)rand() / (float)RAND_MAX);
         input[i] = _F_COMPLEX_(real, imag);
     }
+    #if RUN_ON_HVX == 1
+        printf("Benchmark: qhcomplex_hvx_ctan_acf (arr_len=%d)\n", ARR_LEN);
+    #else
+        printf("Benchmark: qhcomplex_ctan_acf (arr_len=%d)\n", ARR_LEN);
+    #endif
+    printf("Requested threads: %u\n", requested_threads);
+    printf("Domain: real in [-1.5, 1.5], imag in [-1.0, 1.0]\n\n");
 
-    measurement_start();
-    for (int i = 0; i < NR_ITERATIONS; ++i)
-    {
-        qhl_ctan_acf(input, output, ARR_LEN);
-    }
-    measurement_finish();
-    uint64_t total_cycles = measurement_get_cycles();
-    double   total_us     = measurement_get_us();
-    double cpc  = (double)total_cycles / (double)NR_ITERATIONS;
-    double cpm  = cpc  / (double)ARR_LEN;
-    double uspc = total_us             / (double)NR_ITERATIONS;
-    double uspm = uspc / (double)ARR_LEN;
-#if RUN_ON_HVX == 1
-    printf("Benchmark: qhcomplex_hvx_ctan_acf (arr_len=%d, iterations=%d)\n", ARR_LEN, NR_ITERATIONS);
-#else
-    printf("Benchmark: qhcomplex_ctan_acf (arr_len=%d, iterations=%d)\n", ARR_LEN, NR_ITERATIONS);
-#endif
-    printf("  CPC  (cycles/call)    : %10.4f\n", cpc);
-    printf("  CPM  (cycles/element) : %10.4f\n", cpm);
-    printf("  USPC (us/call)        : %10.6f\n", uspc);
-    printf("  USPM (us/element)     : %10.6f\n", uspm);
 
+    QHL_WP_RUN_UNARY_SINGLE_SIZE(
+    qhl_ctan_adapter,
+    input,
+    ARR_LEN,                         // Array size
+    float complex, float complex,    // Input and output data types
+    NULL                      
+    );
     return 0;
 }
