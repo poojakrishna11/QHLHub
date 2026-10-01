@@ -31,9 +31,6 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #undef VEC_LEN
 #undef VEC_LEN
 #define VEC_LEN 10
-#undef VEC_MAX_ARR_LEN
-#undef VEC_MAX_ARR_LEN
-#define VEC_MAX_ARR_LEN 100000
 
 #define N 128
 

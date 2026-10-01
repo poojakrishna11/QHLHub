@@ -22,6 +22,7 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #include <stdint.h>
 
 #include "qhl_common.h"
+#include "qhl_woker_pool_frame.h"
 
 #if RUN_ON_HVX == 1
     #include "qhmath_hvx.h"
@@ -30,7 +31,6 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #endif
 
 #define ARR_LEN       1024
-#define NR_ITERATIONS 10000
 
 #if RUN_ON_HVX == 1
     static range_int16_t ranges0[] =
@@ -50,26 +50,25 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 
 #if RUN_ON_HVX == 1
     static int16_t  input[ARR_LEN];
-    static int16_t  output[ARR_LEN];
 #else
     static uint16_t input[ARR_LEN];
-    static uint16_t output[ARR_LEN];
 #endif
 
-#if RUN_ON_HVX == 1
-    static int32_t qhl_log_ah(int16_t *input, int16_t *output, uint32_t size)
-    {
-        return qhmath_hvx_log_ah(input, output, size);
-    }
-#else
-    static int32_t qhl_log_ah(uint16_t *input, uint16_t *output, uint32_t size)
-    {
-        return qhmath_log_ah(input, output, size);
-    }
-#endif
-
-int main(void)
+int main(int argc, char const *argv[])
 {
+    uint32_t requested_threads = 1;
+
+    // Parse thread count from argv if provided
+    for (int i = 1; i < argc; i++) {
+        if (strncmp(argv[i], "threads=", 8) == 0) {
+            requested_threads = atoi(argv[i] + 8);
+            FARF(HIGH, "Threads Requested is %d",requested_threads);
+            break;
+        }
+    }
+    
+    qhl_wp_set_num_threads(requested_threads);
+
     for (uint32_t i = 0; i < ARR_LEN; ++i)
     {
         uint32_t idx = i % RANGE_CNT0;
@@ -80,28 +79,11 @@ int main(void)
 #endif
     }
 
-    measurement_start();
-    for (int i = 0; i < NR_ITERATIONS; ++i)
-    {
-        qhl_log_ah(input, output, ARR_LEN);
-    }
-    measurement_finish();
-
-    uint64_t total_cycles = measurement_get_cycles();
-    double   total_us     = measurement_get_us();
-    double cpc  = (double)total_cycles / (double)NR_ITERATIONS;
-    double cpm  = cpc  / (double)ARR_LEN;
-    double uspc = total_us             / (double)NR_ITERATIONS;
-    double uspm = uspc / (double)ARR_LEN;
-#if RUN_ON_HVX == 1
-    printf("Benchmark: qhmath_hvx_log_ah (arr_len=%d, iterations=%d)\n", ARR_LEN, NR_ITERATIONS);
-#else
-    printf("Benchmark: qhmath_log_ah (arr_len=%d, iterations=%d)\n", ARR_LEN, NR_ITERATIONS);
-#endif
-    printf("  CPC  (cycles/call)    : %10.4f\n", cpc);
-    printf("  CPM  (cycles/element) : %10.4f\n", cpm);
-    printf("  USPC (us/call)        : %10.6f\n", uspc);
-    printf("  USPM (us/element)     : %10.6f\n", uspm);
+    #if RUN_ON_HVX == 1
+        QHL_WP_RUN_UNARY_SINGLE_SIZE(qhmath_hvx_log_ah, input, ARR_LEN, int16_t, int16_t, NULL);
+    #else
+        QHL_WP_RUN_UNARY_SINGLE_SIZE(qhmath_log_ah, input, ARR_LEN, uint16_t, uint16_t, NULL);
+    #endif
 
     return 0;
 }

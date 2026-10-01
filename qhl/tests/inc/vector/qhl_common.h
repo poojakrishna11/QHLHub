@@ -27,7 +27,7 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #define MATRIX_N 3
 #define NUMBER_OF_MATRIX_ITERATIONS 1000
 #define VEC_LEN 10
-#define VEC_MAX_ARR_LEN 100000
+#define VEC_MAX_ARR_LEN  1024
 
 typedef struct
 {

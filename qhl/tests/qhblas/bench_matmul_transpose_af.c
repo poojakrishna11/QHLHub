@@ -22,6 +22,8 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #include <stdlib.h>
 #include "qhl_common.h"
 #include "qhmath.h"
+#include <string.h>
+#include "qhl_woker_pool_frame.h"
 #if (RUN_ON_HVX == 1)
     #include "qhblas_hvx.h"
 #endif
@@ -30,55 +32,74 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #define N 100
 #define P 140
 
+
+
+
+#if (RUN_ON_HVX == 1)
 static float input_mtx1[M * N];
 static float input_mtx2[P * N];
-static float output[M * P];
 
-static int32_t qhl_matmul_transpose_af(float *restrict input_matrix1, float *restrict input_matrix2,
-                                        float *restrict output, uint32_t m, uint32_t n, uint32_t p)
+static intptr_t qhl_matmul_transpose_adapter(
+    void *input1, void *input2, void *output, size_t size, void *params)
 {
-    #if (RUN_ON_HVX == 1)
-        return qhblas_hvx_matmul_transpose_af(input_matrix1, input_matrix2, output, m, n, p);
-    #else
-        return 0;
-    #endif
+    // size parameter is ignored for matrix operations
+    (void)size;
+    (void)params;
+    // M, N, P are captured from outer scope
+    return (intptr_t)qhblas_hvx_matmul_transpose_af(
+        (float *)input1, (float *)input2, (float *)output, M, N, P);
 }
+#endif
 
-int main(void)
+
+// static int32_t qhl_matmul_transpose_af(float *restrict input_matrix1, float *restrict input_matrix2,
+//                                         float *restrict output, uint32_t m, uint32_t n, uint32_t p)
+// {
+//     #if (RUN_ON_HVX == 1)
+//         return qhblas_hvx_matmul_transpose_af(input_matrix1, input_matrix2, output, m, n, p);
+//     #else
+//         return 0;
+//     #endif
+// }
+
+int main(int argc, char const *argv[])
 {
     #if(RUN_ON_HVX != 1)
         printf("Not supported for scalar\n");
         return 0;
-    #endif
+    #else
+    uint32_t requested_threads = 1;
+    for (int i = 1; i < argc; i++) {
+        if (strncmp(argv[i], "threads=", 8) == 0) {
+            requested_threads = atoi(argv[i] + 8);
+            FARF(HIGH, "Requested threads: %u", requested_threads);
+            break;
+        }
+    }
+    qhl_wp_set_num_threads(requested_threads);
+    FARF(HIGH,"Benchmark for qhblas_hvx_matmul_transpose_af function:\n");
+    FARF(HIGH, "Matrix dimensions: M=%d, N=%d, P=%d\n", M, N, P);
+    FARF(HIGH, "Requested threads: %u\n\n", requested_threads);
+
+    qhl_cache_hint_t cache_hint = {
+        .input1_multiplier = M * N,      // input_matrix1 size
+        .input2_multiplier = P * N,      // input_matrix2 size
+        .input2_variable_factor = 0      // Not used
+    };
 
     for (uint32_t i = 0; i < M * N; ++i)
         input_mtx1[i] = (float)rand() / (float)RAND_MAX;
     for (uint32_t i = 0; i < P * N; ++i)
         input_mtx2[i] = (float)rand() / (float)RAND_MAX;
-
-    performance_high();
-    printf("Benchmark for qhl_matmul_transpose_af function:\n");
-
-    double cpc = 0.0;
-    double uspc = 0.0;
-    for (uint32_t j = 0; j < NR_OF_ITERATIONS; ++j)
-    {
-        measurement_start();
-        qhl_matmul_transpose_af(input_mtx1, input_mtx2, output, M, N, P);
-        measurement_finish();
-        cpc += measurement_get_cycles();
-        uspc += measurement_get_us();
-    }
-    cpc /= (double)NR_OF_ITERATIONS;
-    uspc /= (double)NR_OF_ITERATIONS;
-    double cpm = cpc / (double)(M * P);
-    double uspm = uspc / (double)(M * P);
-
-    printf("  %11.4f CPC %11.4f MPS |  %11.4f CPM  %11.4f MPSpm | m=%lu n=%lu p=%lu\n",
-           cpc, 1.0 / uspc, cpm, 1.0 / uspm, (unsigned long)M, (unsigned long)N, (unsigned long)P);
-
-    performance_normal();
+    
+    
+    QHL_WP_RUN_BINARY_SINGLE_SIZE( qhl_matmul_transpose_adapter, input_mtx1, input_mtx2,
+        M * P,                    // Output size
+        float, float, float,      // Data types
+        &cache_hint               // Parameters
+    );
     return 0;
+    #endif
 }
 
 #else /* __HEXAGON_ARCH__ >= 68 */

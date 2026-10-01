@@ -31,8 +31,6 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #define NR_ITERATIONS   10000
 #undef VEC_LEN
 #define VEC_LEN         10
-#undef VEC_MAX_ARR_LEN
-#define VEC_MAX_ARR_LEN 100000
 
 #undef MATRIX_N
 #define MATRIX_N 2

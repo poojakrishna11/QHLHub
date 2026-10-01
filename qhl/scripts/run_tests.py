@@ -39,6 +39,7 @@ def common_args(parser):
     parser.add_argument("--unsigned-pd", type=int, choices=[0,1], dest = "unsigned_pd", help = "specify to run test on unsigned PD")
     parser.add_argument("--hvx", dest='run_on_hvx', action='store_true', help="Build and run only the HVX testcases")
     parser.add_argument("--LE", dest="linux_env", action="store_true", help="Use if device HLOS is Linux Embedded. Do not use with Linux Android.")
+    parser.add_argument("--thread", dest='num_of_threads', help="Specify the number of threads to run kernels")
 
 def run_lib_tests(module, lib, benchmark=False, sim=False):
     if module.run_sub_lib(lib, benchmark, sim) != 0:
@@ -53,11 +54,24 @@ def run_single_test(module, test_name, test_type, benchmark=False, sim=False):
             sys.exit(1)
 
 
+def set_thread_environment(thread_count):
+    if thread_count is not None:
+        try:
+            threads = int(thread_count)
+            os.environ['QHL_WP_NUM_THREADS'] = str(threads)
+            print(f"[INFO] Thread configuration: QHL_WP_NUM_THREADS={threads}")
+        except (ValueError, TypeError):
+            print(f"[ERROR] Invalid thread count: {thread_count}. Must be an integer.")
+            print(f"[INFO] Using default thread configuration (1 thread)")
+            if 'QHL_WP_NUM_THREADS' in os.environ:
+                del os.environ['QHL_WP_NUM_THREADS']
+
 def main():
     parser = argparse.ArgumentParser(allow_abbrev=False, formatter_class=argparse.ArgumentDefaultsHelpFormatter, description="note: --arch is mandatory for running the script")
     common_args(parser)
     options = parser.parse_args()
-    
+
+    set_thread_environment(options.num_of_threads)
     
     # Load correct module
     module = load_module(

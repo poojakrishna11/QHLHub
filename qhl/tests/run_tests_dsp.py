@@ -133,13 +133,13 @@ def push_test_data(lib):
 
 #Push binaries from run_main_on_hexagon library to /vendor/bin/ or /usr/bin/ depending on the HLOS environment
 def push_run_main_on_hexagon_binaries():
-    cmd = f'adb push {run_main_on_hexagon_path}/hexagon_{TOOLS_VERSION}_{Q6VERSION}/librun_main_on_hexagon_skel.so  {HLOS_DST}/lib/rfsa/dsp/sdk'
+    cmd = f'adb push {run_main_on_hexagon_path}/hexagon_{TOOLS_VERSION}_{Q6VERSION}/librun_main_on_hexagon_skel.so {HLOS_DST}/lib/rfsa/dsp/sdk'
     return_value = os.system(cmd)
     error = check_return_value(return_value, cmd)
     if (error != 0):
         return error
 
-    cmd = f'adb shell chmod 777  {HLOS_DST}/lib/rfsa/dsp/sdk/librun_main_on_hexagon_skel.so'
+    cmd = f'adb shell chmod 777 {HLOS_DST}/lib/rfsa/dsp/sdk/librun_main_on_hexagon_skel.so'
     return_value = os.system(cmd)
     error = check_return_value(return_value, cmd)
     if (error != 0):
@@ -239,6 +239,10 @@ def run_sub_lib(sub_lib, is_benchmark=None, sim_test=None):
 
 
 def run_single_test(test_name, test_type, is_benchmark=None):
+    non_multithreaded_benchmarks  = ['bench_atan2_f_qhl', 'bench_atan_f_qhl', 'bench_ceil_f_qhl', 'bench_copysign_f_qhl', 'bench_copysign_h_qhl', 'bench_cosh_f_qhl', 'bench_cos_f_qhl', 'bench_cot_af_qhl', 'bench_cot_f_qhl', 'bench_div_f_qhl', 'bench_exp10_f_qhl', 'bench_exp2_f_qhl', 'bench_exp_f_qhl', 'bench_floor_f_qhl', 'bench_hypot_f_qhl', 'bench_log10_f_qhl', 'bench_log2_f_qhl', 'bench_log_f_qhl', 'bench_modexp_f_qhl', 'bench_pow_f_qhl', 'bench_rsqrt_f_qhl', 'bench_sigmoid_f_qhl', 'bench_sigmoid_h_qhl', 'bench_sinh_f_qhl', 'bench_sin_f_qhl', 'bench_sqrt_f_qhl', 'bench_tan_f_qhl', 'bench_abs_f_qhl', 'bench_abs_h_qhl', 'bench_acos_f_qhl', 'bench_asin_f_qhl', 'bench_atan2_h_qhl', 'bench_atan_h_qhl', 'bench_copysign_ah_qhl', 'bench_cos_h_qhl', 'bench_div_h_qhl', 'bench_exp10_h_qhl', 'bench_exp2_h_qhl', 'bench_log10_h_qhl', 'bench_log2_h_qhl', 'bench_log_h_qhl', 'bench_rsqrt_h_qhl', 'bench_sin_h_qhl', 'bench_sqrt_h_qhl', 'bench_tan_h_qhl', 'bench_clipping_ahf_qhl', 'bench_clipping_aw_qhl', 'bench_copysign_ahf_qhl', 'bench_clipping_af_qhl', 'bench_clipping_ah_qhl', 'bench_copysign_af_qhl', 'bench_modexp_af_qhl', 'bench_h_vector_norm_ah_qhl', 'bench_h_vector_self_min_ah_qhl', 'bench_matrix_inverse2x2_acf_qhl', 'bench_matrix_inverse2x2_af_qhl', 'bench_matrix_inverse2x2_ah_qhl', 'bench_matrix_inverse3x3_acf_qhl', 'bench_matrix_inverse3x3_af_qhl', 'bench_matrix_inverse3x3_ah_qhl', 'bench_matrix_inverse4x4_acf_qhl', 'bench_matrix_inverse4x4_af_qhl', 'bench_matrix_inverse4x4_ah_qhl', 'bench_matrix_inverse_acf_qhl', 'bench_matrix_inverse_af_qhl', 'bench_matrix_inverse_ah_qhl', 'bench_vector_scaling_ah_qhl', 'bench_ah_matrix_integrate_ab_qhl', 'bench_ah_matrix_matrix_mpy_ab_qhl', 'bench_ah_vector_scaling_ab_qhl', 'bench_aw_matrix_integrate_ah_qhl', 'bench_aw_matrix_matrix_mpy_ah_qhl', 'bench_aw_vector_scaling_ah_qhl', 'bench_back_substitution_af_qhl', 'bench_b_vector_self_max_ab_qhl', 'bench_b_vector_self_min_ab_qhl', 'bench_cholesky_decomposition_af_qhl', 'bench_cholesky_decomposition_ah_qhl', 'bench_cholesky_decomposition_ahf_qhl', 'bench_cholesky_decomposition_aw_qhl', 'bench_i_vector_norm_ah_qhl', 'bench_i_vector_norm_aw_qhl', 'bench_matrix_integrate_af_qhl', 'bench_matrix_integrate_ahf_qhl', 'bench_matrix_integrate_aw_qhl', 'bench_matrix_sym_rank_k_update_af_qhl', 'bench_matrix_sym_rank_k_update_aqf32_qhl', 'bench_vector_scaling_ahf_qhl', 'bench_vector_scaling_aw_qhl', 'bench_w_vector_norm_ab_qhl', 'bench_w_vector_self_max_aw_qhl', 'bench_w_vector_self_min_aw_qhl', 'bench_f_vector_norm_af_qhl', 'bench_f_vector_self_max_af_qhl', 'bench_f_vector_self_min_af_qhl', 'bench_h_vector_self_max_ah_qhl', 'bench_vector_scaling_af_qhl', 'bench_hermitian_matmul_acf_qhl', 'bench_matmul_transpose_af_qhl']
+
+    if not test_name.endswith(".so"):
+        test_name += ".so" 
     print(f"WAIT for device on ADB")
     with open(REPORT_DSP, "a") as f:
         f.write(f"WAIT for device on ADB\n")
@@ -281,8 +285,15 @@ def run_single_test(test_name, test_type, is_benchmark=None):
         if push_test_data(test_type) != 0:
             return 1        
     rmoh_device_path = f'{HLOS_DST}/bin/run_main_on_hexagon'
-    command_string = f'export DSP_LIBRARY_PATH={HLOS_DST}/lib/rfsa/dsp/sdk; {rmoh_device_path} {DSP_DOMAIN} {lib_name} unsigned_pd={UNSIGNED_PD}'
-
+    if(is_benchmark):
+        test_name_without_extension = test_name.replace('.so', '')
+        num_of_threads = os.environ.get('QHL_WP_NUM_THREADS', '1')
+        if ((test_name_without_extension in non_multithreaded_benchmarks and int(num_of_threads) > 1) or (test_type.startswith(('qhdsp/', 'qhdsp_hvx/'))) or (test_type.startswith(('qhcomplex/', 'qhcomplex_hvx/')) and test_name_without_extension not in ['bench_cexp_acf_qhl', 'bench_clog_acf_qhl','bench_conj_acf_qhl', 'bench_csin_acf_qhl', 'bench_ctan_acf_qhl']) ):
+            print("Multithreading not supported for this benchmark kernel")
+            return 0
+        command_string = f'export DSP_LIBRARY_PATH={HLOS_DST}/lib/rfsa/dsp/sdk; {rmoh_device_path} {DSP_DOMAIN} {lib_name} unsigned_pd={UNSIGNED_PD} threads={num_of_threads}'
+    else:
+        command_string = f'export DSP_LIBRARY_PATH={HLOS_DST}/lib/rfsa/dsp/sdk; {rmoh_device_path} {DSP_DOMAIN} {lib_name} unsigned_pd={UNSIGNED_PD}'
     try:
         process = subprocess.run(['adb', 'shell', command_string], check=True, capture_output=True)
         output = process.stdout

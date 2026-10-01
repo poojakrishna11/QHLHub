@@ -24,7 +24,7 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #define ARR_LEN         1024
 #define NR_ITERATIONS   10000
 #define VEC_LEN         10
-#define VEC_MAX_ARR_LEN 100000
+#define VEC_MAX_ARR_LEN  1024
 
 #define MAX_FLT __FLT_MAX__
 

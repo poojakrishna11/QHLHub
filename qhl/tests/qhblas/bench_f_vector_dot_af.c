@@ -20,6 +20,7 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #include <stdio.h>
 #include <stdlib.h>
 #include "qhl_common.h"
+#include "qhl_woker_pool_frame.h"
 
 #if RUN_ON_HVX == 1
     #include "qhblas_hvx.h"
@@ -28,7 +29,6 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #endif
 
 #define ARR_LEN       1024
-#define NR_ITERATIONS 10000
 
 #if RUN_ON_HVX == 1
     static range_float_t ranges0[] =
@@ -50,7 +50,6 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #define RANGE_CNT0 (sizeof(ranges0) / sizeof(range_float_t))
 
 #if RUN_ON_HVX == 1
-    #define float_a8_t __attribute__ ((__aligned__(8))) float      /**< 8-byte aligned float */
     static float input_arr1[ARR_LEN];
     static float input_arr2[ARR_LEN];
 #else
@@ -58,19 +57,21 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
     static __attribute__((__aligned__(8))) float input_arr2[ARR_LEN];
 #endif
 
-static float output;
-
-static int32_t qhl_f_vector_dot_af(float_a8_t *input_1, float_a8_t *input_2, float *out, uint32_t size)
+int main(int argc, char const *argv[])
 {
-#if RUN_ON_HVX == 1
-    return qhblas_hvx_f_vector_dot_af((float *)input_1, (float *)input_2, out, size);
-#else
-    return qhblas_f_vector_dot_af(input_1, input_2, out, size);
-#endif
-}
+    uint32_t requested_threads = 1;
 
-int main(void)
-{
+    // Parse thread count from argv if provided
+    for (int i = 1; i < argc; i++) {
+        if (strncmp(argv[i], "threads=", 8) == 0) {
+            requested_threads = atoi(argv[i] + 8);
+            FARF(HIGH, "Threads Requested is %d",requested_threads);
+            break;
+        }
+    }
+    
+    qhl_wp_set_num_threads(requested_threads);
+
     for (uint32_t i = 0; i < ARR_LEN; ++i)
     {
         uint32_t idx0 = i % RANGE_CNT0;
@@ -78,27 +79,11 @@ int main(void)
         input_arr2[i] = ranges0[idx0].lo + (ranges0[idx0].hi - ranges0[idx0].lo) * ((float)rand() / (float)RAND_MAX);
     }
 
-    measurement_start();
-    for (int i = 0; i < NR_ITERATIONS; ++i)
-    {
-        qhl_f_vector_dot_af(input_arr1, input_arr2, &output, ARR_LEN);
-    }
-    measurement_finish();
-    uint64_t total_cycles = measurement_get_cycles();
-    double   total_us     = measurement_get_us();
-    double cpc  = (double)total_cycles / (double)NR_ITERATIONS;
-    double cpm  = cpc  / (double)ARR_LEN;
-    double uspc = total_us             / (double)NR_ITERATIONS;
-    double uspm = uspc / (double)ARR_LEN;
-#if RUN_ON_HVX == 1
-    printf("Benchmark: qhblas_hvx_f_vector_dot_af (arr_len=%d, iterations=%d)\n", ARR_LEN, NR_ITERATIONS);
-#else
-    printf("Benchmark: qhblas_f_vector_dot_af (arr_len=%d, iterations=%d)\n", ARR_LEN, NR_ITERATIONS);
-#endif
-    printf("  CPC  (cycles/call)    : %10.4f\n", cpc);
-    printf("  CPM  (cycles/element) : %10.4f\n", cpm);
-    printf("  USPC (us/call)        : %10.6f\n", uspc);
-    printf("  USPM (us/element)     : %10.6f\n", uspm);
+    #if RUN_ON_HVX == 1
+        QHL_WP_RUN_BINARY_SINGLE_SIZE(qhblas_hvx_f_vector_dot_af, input_arr1, input_arr2, ARR_LEN, float, float, float, NULL);
+    #else
+        QHL_WP_RUN_BINARY_SINGLE_SIZE(qhblas_f_vector_dot_af, input_arr1, input_arr2, ARR_LEN, float, float, float, NULL);
+    #endif
 
     return 0;
 }

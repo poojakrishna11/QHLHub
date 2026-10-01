@@ -22,6 +22,8 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #include <stdio.h>
 #include <stdlib.h>
 #include "qhl_common.h"
+#include "qhl_woker_pool_frame.h"
+#include <string.h>
 #include "qhmath.h"
 #if (RUN_ON_HVX == 1)
     #include "qhblas_hvx.h"
@@ -29,49 +31,55 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 
 #define N 256
 
+#if(RUN_ON_HVX == 1)
 static int32_t inplace_mtx[N * N];
-
-static int32_t qhl_matrix_transpose_int32_inplace(int32_t *restrict matrix, uint32_t n)
+static intptr_t qhl_matrix_transpose_int32_inplace_adapter(
+    void *input, void *output, size_t size, void *params)
 {
-    #if (RUN_ON_HVX == 1)
-        return qhblas_hvx_matrix_transpose_int32_inplace(matrix, n);
-    #else
-        return 0;
-    #endif
+    (void)size;    // Suppress unused parameter warning
+    (void)params;  // Parameters not needed for this operation
+    
+    memcpy(output, input, N * N * sizeof(int32_t));
+    
+    return (intptr_t)qhblas_hvx_matrix_transpose_int32_inplace(
+        (int32_t *)output,
+        N);
 }
+#endif
 
-int main(void)
+int main(int argc, char const *argv[])
 {
     #if(RUN_ON_HVX != 1)
         printf("Not supported for scalar\n");
         return 0;
-    #endif
+    #else
+
+    uint32_t requested_threads = 1;
+    for (int i = 1; i < argc; i++) {
+        if (strncmp(argv[i], "threads=", 8) == 0) {
+            requested_threads = atoi(argv[i] + 8);
+            FARF(HIGH, "Requested threads: %u", requested_threads);
+            break;
+        }
+    }
+    qhl_wp_set_num_threads(requested_threads);
 
     for (uint32_t i = 0; i < N * N; ++i)
         inplace_mtx[i] = (int32_t)rand();
 
-    performance_high();
-    printf("Benchmark for qhl_matrix_transpose_int32_inplace function:\n");
+    FARF(HIGH, "Benchmark for qhblas_hvx_matrix_transpose_int32_inplace function:\n");
+    FARF(HIGH, "Matrix dimensions: N=%d\n", N);
+    FARF(HIGH, "Requested threads: %u\n\n", requested_threads);
 
-    double cpc = 0.0;
-    double uspc = 0.0;
-    for (uint32_t j = 0; j < NR_OF_ITERATIONS; ++j)
-    {
-        measurement_start();
-        qhl_matrix_transpose_int32_inplace(inplace_mtx, N);
-        measurement_finish();
-        cpc += measurement_get_cycles();
-        uspc += measurement_get_us();
-    }
-    cpc /= (double)NR_OF_ITERATIONS;
-    uspc /= (double)NR_OF_ITERATIONS;
-    double cpm = cpc / (double)(N * N);
-    double uspm = uspc / (double)(N * N);
-    printf("  %11.4f CPC %11.4f MPS |  %11.4f CPM  %11.4f MPSpm | matrix size = %lux%lu\n",
-           cpc, 1.0 / uspc, cpm, 1.0 / uspm, (unsigned long)N, (unsigned long)N);
-
-    performance_normal();
+    QHL_WP_RUN_UNARY_SINGLE_SIZE(
+        qhl_matrix_transpose_int32_inplace_adapter,
+        inplace_mtx,
+        N * N,                                    // Input size
+        int32_t, int32_t,                         // Input and output data types
+        NULL                                      // Parameters
+    );
     return 0;
+    #endif
 }
 
 #else /* __HEXAGON_ARCH__ >= 68 */

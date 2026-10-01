@@ -19,6 +19,7 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #include <stdio.h>
 #include <stdlib.h>
 #include "qhl_common.h"
+#include "qhl_woker_pool_frame.h"
 #include "qhblas_test.h"
 
 #if (RUN_ON_HVX == 1)
@@ -26,8 +27,9 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #endif
 
 #define VEC_LEN           10
-#define VEC_MAX_ARR_LEN   100000
+#define VEC_MAX_ARR_LEN  1024
 
+#if (RUN_ON_HVX == 1)
 static range_float16_t ranges0[] =
 {
     { -6.3f,     -1.0f },
@@ -45,25 +47,29 @@ static range_uint32_t vector_ranges[] =
     { 10000, 100000 }
 };
 
-static int32_t qhl_sin_ahf(__fp16 *input, __fp16 *output, uint32_t size)
-{
-    #if (RUN_ON_HVX == 1)
-        return qhmath_hvx_sin_ahf(input, output, size);
-    #else
-        return 0;
-    #endif
-}
-
 static uint32_t lengths_of_arrays[VEC_LEN];
 static __fp16 input_arr[VEC_MAX_ARR_LEN];
-static __fp16 output[VEC_MAX_ARR_LEN];
+#endif
 
-int main(void)
+int main(int argc, char const *argv[])
 {
+    uint32_t requested_threads = 1;
+
+    // Parse thread count from argv if provided
+    for (int i = 1; i < argc; i++) {
+        if (strncmp(argv[i], "threads=", 8) == 0) {
+            requested_threads = atoi(argv[i] + 8);
+            FARF(HIGH, "Threads Requested is %d",requested_threads);
+            break;
+        }
+    }
+    
+    qhl_wp_set_num_threads(requested_threads);
+
     #if(RUN_ON_HVX != 1)
         printf("Not supported for scalar\n");
         return 0;
-    #endif
+    #else
 
     uint32_t RANGE_CNT0   = sizeof(ranges0) / sizeof(*ranges0);
     uint32_t RANGE_VECTOR = sizeof(vector_ranges) / sizeof(*vector_ranges);
@@ -84,39 +90,9 @@ int main(void)
               * ((float)rand() / (float)RAND_MAX));
     }
 
-    printf("Benchmark: qhl_sin_ahf\n");
-    double cpc_sum = 0.0, uspc_sum = 0.0;
-    uint64_t length_sum = 0;
-    for (uint32_t i = 0; i < VEC_LEN; ++i)
-    {
-        double cpc = 0.0, uspc = 0.0;
-        uint32_t length = lengths_of_arrays[i];
-        for (uint32_t j = 0; j < NR_OF_ITERATIONS; ++j)
-        {
-#if __hexagon__
-            hexagon_buffer_cleaninv((uint8_t *)input_arr, length*sizeof(__fp16));
-#endif
-            measurement_start();
-            qhl_sin_ahf(input_arr, output, length);
-            measurement_finish();
-            cpc  += measurement_get_cycles();
-            uspc += measurement_get_us();
-        }
-        cpc  /= (double)NR_OF_ITERATIONS;
-        uspc /= (double)NR_OF_ITERATIONS;
-        double cpm  = cpc  / (double)length;
-        double uspm = uspc / (double)length;
-        length_sum += length;
-        cpc_sum    += cpc;
-        uspc_sum   += uspc;
-        printf("  %11.4f CPC %11.4f USPC | %11.4f CPM %11.4f USPM | vector length = %u\n",
-               cpc, uspc, cpm, uspm, length);
-    }
-    double cpm_sum  = cpc_sum  / (double)length_sum;
-    double uspm_sum = uspc_sum / (double)length_sum;
-    printf("\nSummary:\n");
-    printf("  %11.4f CPC %11.4f USPC | %11.4f CPM %11.4f USPM | total elements = %llu\n",
-           cpc_sum, uspc_sum, cpm_sum, uspm_sum, (unsigned long long)length_sum);
+    QHL_WP_RUN_UNARY_MULTI_SIZE(qhmath_hvx_sin_ahf, input_arr, __fp16, __fp16, NULL,
+                       lengths_of_arrays, VEC_LEN);
 
+    #endif
     return 0;
 }

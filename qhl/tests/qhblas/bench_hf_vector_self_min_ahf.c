@@ -32,8 +32,7 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #undef VEC_LEN
 #define VEC_LEN 10
 #undef VEC_MAX_ARR_LEN
-#undef VEC_MAX_ARR_LEN
-#define VEC_MAX_ARR_LEN 100000
+#define VEC_MAX_ARR_LEN  1024
 
 //typedef struct { float lo; float hi; } range_float_t;
 //typedef struct { uint32_t lo; uint32_t hi; } range_uint32_t;

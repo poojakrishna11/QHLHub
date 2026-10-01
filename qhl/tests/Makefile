@@ -32,6 +32,8 @@ endif
 
 HEXAGON_SDK_ROOT := $(subst \,/,$(HEXAGON_SDK_ROOT))
 LIBS_BIN_DIR = $(HEXAGON_SDK_ROOT)/libs/qhl/scalar/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)
+WORKER_BIN_DIR = $(HEXAGON_SDK_ROOT)/libs/worker_pool/prebuilt/hexagon_$(DEFAULT_TOOLS_VARIANT)_v68
+
 ifeq ($(RUN_ON_HVX),1)
 LIBS_HVX_BIN_DIR = $(HEXAGON_SDK_ROOT)/libs/qhl/vector/hexagon_ReleaseG_$(DEFAULT_TOOLS_VARIANT)_$(Q6VERSION)
 endif
@@ -114,6 +116,7 @@ endif
 # Add all GoogleTest libraries (lib*.a) from gtest_v79_ship directory
 STATIC_LIBS += $(wildcard $(GTEST_BIN_DIR)/*.a)
 STATIC_LIBS += $(wildcard $(LIBPOSIX_DIR)/libqurt.a)
+STATIC_LIBS += $(wildcard $(WORKER_BIN_DIR)/*.a)
 
 CPLUS_LIBS_CANDIDATES := \
   $(TARGET_DIR)/libc++.so \
@@ -145,6 +148,7 @@ INCLUDES += -I$(TARGET_DIR) -I$(DEFAULT_HEXAGON_TOOLS_ROOT)/Tools/target/hexagon
 # Add GoogleTest include directory
 INCLUDES += -I$(HEXAGON_SDK_ROOT)/utils/googletest/gtest/include
 INCLUDES += -I$(HEXAGON_SDK_ROOT)/utils/googletest/gtest/include/gtest
+INCLUDES += -I$(HEXAGON_SDK_ROOT)/libs/worker_pool/inc
 
 ifeq ($(RUN_ON_HVX),1)
 CFLAGS_SIM = -mhvx -mhvx-length=128B -m$(Q6VERSION) -fPIC -fno-builtin -O2 -G0 -c -Wall -Werror -DBENCH_QHL $(INCLUDES)
