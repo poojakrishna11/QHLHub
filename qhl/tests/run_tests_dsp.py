@@ -178,10 +178,50 @@ def clean_build():
 
 def build_sources():
     try:
-        process = subprocess.run(['make', f'V={Q6VERSION}'], check=True, cwd=SCALAR_TESTS_LOCATION)   # relative path from scripts/ to sources/
+        process = subprocess.run(['make', f'V={Q6VERSION}', f'-j{os.cpu_count() or 4}'], check=True, cwd=SCALAR_TESTS_LOCATION)   # relative path from scripts/ to sources/
     except subprocess.CalledProcessError as e:
         print(f"Error: {e}")
-        sys.exit(1)    
+        sys.exit(1)
+
+def _build_static_libs():
+    # Build static libs + shared test helpers needed 
+	# Only for build_lib() and build_single()
+    try:
+        subprocess.run(['make', 'qhl_libs', 'gtest_libs', 'common_objs', f'V={Q6VERSION}'], check=True, cwd=SCALAR_TESTS_LOCATION)
+    except subprocess.CalledProcessError as e:
+        print(f"Error: {e}")
+        sys.exit(1)
+
+def build_lib(lib, sim_only=False, dsp_only=False):
+    # Build only the given library's test/benchmark executables
+    _build_static_libs()
+    cmd = ['make', 'compile', f'SRC_FF={lib}', f'V={Q6VERSION}']
+    if sim_only:
+        cmd.append('BUILD_MODE=sim')
+    elif dsp_only:
+        cmd.append('BUILD_MODE=dsp')
+    cmd.append(f'-j{os.cpu_count() or 4}')
+    try:
+        subprocess.run(cmd, check=True, cwd=SCALAR_TESTS_LOCATION)
+    except subprocess.CalledProcessError as e:
+        print(f"Error: {e}")
+        sys.exit(1)
+
+def build_single(lib, so_stem, sim_only=False, dsp_only=False):
+    # Build only the one test/benchmark .so for the requested kernel.
+    _build_static_libs()
+    so_name = so_stem if so_stem.endswith('.so') else f'{so_stem}.so'
+    targets = []
+    if not dsp_only:
+        targets.append(f'output/{Q6VERSION}/sim/{lib}/{so_name}')
+    if not sim_only:
+        targets.append(f'output/{Q6VERSION}/dsp/{lib}/{so_name}')
+    cmd = ['make', 'compile', f'SRC_FF={lib}', f'V={Q6VERSION}', f'TARGETS={" ".join(targets)}']
+    try:
+        subprocess.run(cmd, check=True, cwd=SCALAR_TESTS_LOCATION)
+    except subprocess.CalledProcessError as e:
+        print(f"Error: {e}")
+        sys.exit(1)
 
 def check_libs(lib):
     LIBS = ['qhmath', 'qhblas', 'qhcomplex', 'qhdsp/error_correction', 'qhdsp/filters', 'qhdsp/fft', 'qhdsp/decimation', 'qhdsp/interpolation', 'qhdsp/lms', 'qhdsp/image_processing', 'qhdsp/sparse_convolution']
@@ -206,7 +246,7 @@ def run_sub_lib(sub_lib, is_benchmark=None, sim_test=None):
     for lib in ensure_list(sub_lib):
         # allow subfolders like "qhdsp/filters"
         lib_parts = lib.split('/')
-        dir_path = os.path.join(SCALAR_TESTS_LOCATION, "output", target_type, *lib_parts)
+        dir_path = os.path.join(SCALAR_TESTS_LOCATION, "output", Q6VERSION, target_type, *lib_parts)
         print(dir_path)
         if not os.path.isdir(dir_path):
             print(f"The {lib} library doesnt exist")
@@ -267,7 +307,7 @@ def run_single_test(test_name, test_type, is_benchmark=None):
         return 1
 
 
-    cmd = f"adb push {SCALAR_TESTS_LOCATION}/output/dsp/{test_type}/{lib_name} {HLOS_DST}/lib/rfsa/dsp/sdk"
+    cmd = f"adb push {SCALAR_TESTS_LOCATION}/output/{Q6VERSION}/dsp/{test_type}/{lib_name} {HLOS_DST}/lib/rfsa/dsp/sdk"
     return_value = os.system(cmd)
     error = check_return_value(return_value, cmd)
     if (error != 0):
@@ -333,7 +373,7 @@ def run_single_test_on_simulator(test_name, test_type, is_benchmark=None):
         test_name += ".so"    
 
     RUN_MAIN_HEXAGON = ( f"{HEXAGON_SDK_ROOT}/libs/run_main_on_hexagon/ship/" f"hexagon_{TOOLS_VERSION}_{Q6VERSION}/run_main_on_hexagon_sim" )
-    dir_path = os.path.join(SCALAR_TESTS_LOCATION, 'output', 'sim', test_type)
+    dir_path = os.path.join(SCALAR_TESTS_LOCATION, 'output', Q6VERSION, 'sim', test_type)
     test_path = os.path.join(dir_path, test_name)
     
 
