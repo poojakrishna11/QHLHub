@@ -22,7 +22,9 @@ endif
 RUN_ON_HVX ?= 0
 $(info RUN_ON_HVX = $(RUN_ON_HVX))
 
-OUTPUT_DIR = output
+# Per-arch output tree: output/<Q6VERSION>/{sim,dsp,pch}/...
+OUTPUT_ROOT = output
+OUTPUT_DIR = $(OUTPUT_ROOT)/$(Q6VERSION)
 
 ifeq ($(RUN_ON_HVX),1)
 INCLUDE_ROOT_DIR = ../vector/inc
@@ -83,6 +85,17 @@ all : info qhl_libs gtest_libs
 	@$(MAKE) --no-print-directory compile SRC_FF=qhdsp/image_processing
 	@$(MAKE) --no-print-directory compile SRC_FF=qhdsp/sparse_convolution
 	@$(MAKE) --no-print-directory compile SRC_FF=qhdsp/lms
+endif
+
+# Build common helper objects required by dependent test modules.
+ifeq ($(RUN_ON_HVX),1)
+common_objs :
+	@$(MAKE) --no-print-directory compile SRC_FF=common/vector TARGETS=$(COMMON_OBJS)
+else
+common_objs :
+	@$(MAKE) --no-print-directory compile SRC_FF=common/scalar TARGETS=$(SCALAR_COMMON_OBJS)
+	@$(MAKE) --no-print-directory compile SRC_FF=qhdsp/internal TARGETS=$(INTERNAL_OBJS)
+	@$(MAKE) --no-print-directory compile SRC_FF=qhdsp/common TARGETS=$(COMMON_OBJS)
 endif
 
 
@@ -212,7 +225,16 @@ TARGETS_SIM     := $(subst /$(SRC_FF)/,/$(OUTPUT_FF)/,$(patsubst %.c,$(OUTPUT_DI
 TARGETS_SIM_CXX := $(subst /$(SRC_FF)/,/$(OUTPUT_FF)/,$(patsubst %.cpp,$(OUTPUT_DIR)/sim/%_qhl.so,$(SRC_FILES)))
 TARGETS_DSP     := $(subst /$(SRC_FF)/,/$(OUTPUT_FF)/,$(patsubst %.c,$(OUTPUT_DIR)/dsp/%_qhl.so,$(SRC_FILES)))
 TARGETS_DSP_CXX := $(subst /$(SRC_FF)/,/$(OUTPUT_FF)/,$(patsubst %.cpp,$(OUTPUT_DIR)/dsp/%_qhl.so,$(SRC_FILES)))
+# Select simulator-only, DSP-only, or combined build targets (default: all).
+# This is invoked only by build_lib() in run_tests_dsp.py & run_tests_dsp_hvx.py 
+BUILD_MODE ?= all
+ifeq ($(BUILD_MODE),sim)
+TARGETS := $(TARGETS_SIM) $(TARGETS_SIM_CXX)
+else ifeq ($(BUILD_MODE),dsp)
+TARGETS := $(TARGETS_DSP) $(TARGETS_DSP_CXX)
+else
 TARGETS := $(TARGETS_SIM) $(TARGETS_DSP) $(TARGETS_DSP_CXX) $(TARGETS_SIM_CXX)
+endif
 
 
 ifeq ($(RUN_ON_HVX),1)
@@ -223,17 +245,29 @@ CXXFLAGS_DSP += -DRUN_ON_HVX=1
 endif
 
 
+# Build architecture-specific precompiled headers for gtest-based C++ tests.
+PCH_HEADER = pch.h
+PCH_DIR = $(OUTPUT_DIR)/pch
+PCH_SIM = $(PCH_DIR)/pch_sim_$(Q6VERSION)_hvx$(RUN_ON_HVX).h.gch
+PCH_DSP = $(PCH_DIR)/pch_dsp_$(Q6VERSION)_hvx$(RUN_ON_HVX).h.gch
+
+$(PCH_SIM): $(PCH_HEADER) | $(PCH_DIR)
+	@$(CXX) $(CXXFLAGS_SIM) -DSIM_RUN=1 -x c++-header $< -o $@
+
+$(PCH_DSP): $(PCH_HEADER) | $(PCH_DIR)
+	@$(CXX) $(CXXFLAGS_DSP) -x c++-header $< -o $@
+
 $(OUTPUT_DIR)/sim/obj/$(SRC_FF)/%.o : $(SRC_FF)/%.c
 	@$(CC) $(CFLAGS_SIM) -DSIM_RUN=1 $< -o $@
 
-$(OUTPUT_DIR)/sim/obj/$(SRC_FF)/%.o : $(SRC_FF)/%.cpp
-	@$(CXX) $(CXXFLAGS_SIM) -DSIM_RUN=1 $< -o $@
+$(OUTPUT_DIR)/sim/obj/$(SRC_FF)/%.o : $(SRC_FF)/%.cpp | $(PCH_SIM)
+	@$(CXX) $(CXXFLAGS_SIM) -DSIM_RUN=1 -include-pch $(PCH_SIM) $< -o $@
 
 $(OUTPUT_DIR)/dsp/obj/$(SRC_FF)/%.o : $(SRC_FF)/%.c
 	@$(CC) $(CFLAGS_DSP) $< -o $@
 
-$(OUTPUT_DIR)/dsp/obj/$(SRC_FF)/%.o : $(SRC_FF)/%.cpp
-	@$(CXX) $(CXXFLAGS_DSP) $< -o $@
+$(OUTPUT_DIR)/dsp/obj/$(SRC_FF)/%.o : $(SRC_FF)/%.cpp | $(PCH_DSP)
+	@$(CXX) $(CXXFLAGS_DSP) -include-pch $(PCH_DSP) $< -o $@
 
 ifeq ($(RUN_ON_HVX),1)
 $(OUTPUT_DIR)/sim/$(OUTPUT_FF)/%_qhl.so : $(OUTPUT_DIR)/sim/obj/$(SRC_FF)/%.o 
@@ -260,9 +294,10 @@ compile : checkdirs $(TARGETS)
 # --- directories
 
 # Workaraund for Windows : create parents directories
-ADIRS = $(OUTPUT_DIR) \
+ADIRS = $(OUTPUT_ROOT) $(OUTPUT_DIR) \
 		$(OUTPUT_DIR)/sim $(OUTPUT_DIR)/sim/$(OUTPUT_FF) $(OUTPUT_DIR)/sim/obj $(OUTPUT_DIR)/sim/obj/$(SRC_FF) \
-		$(OUTPUT_DIR)/dsp $(OUTPUT_DIR)/dsp/$(OUTPUT_FF) $(OUTPUT_DIR)/dsp/obj $(OUTPUT_DIR)/dsp/obj/$(SRC_FF)
+		$(OUTPUT_DIR)/dsp $(OUTPUT_DIR)/dsp/$(OUTPUT_FF) $(OUTPUT_DIR)/dsp/obj $(OUTPUT_DIR)/dsp/obj/$(SRC_FF) \
+		$(PCH_DIR)
 
 ifeq ($(OS),Windows_NT)
 	# MKDIR = mkdir -p # work with gow
@@ -278,8 +313,9 @@ $(DIRS):
 
 checkdirs: $(DIRS)
 
+# Removes the output of every arch, not only the current V=
 clean :
-	rm -rf $(OUTPUT_DIR)
+	rm -rf $(OUTPUT_ROOT)
 
 
 

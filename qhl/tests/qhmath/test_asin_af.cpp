@@ -108,7 +108,7 @@ TEST(AsinHVXTest, ValidInputs) {
     EXPECT_EQ(qhl_asin_af(input, output, ARR_LEN), 0);
 
 #if (RUN_ON_HVX == 1)
-    // TODO: This error threshold is only for sdk 4.2, we will fix it in the next release.
+    //Revisit the threshold in next release
     const float error_percent_threshold = 10.5f;
 
     for (size_t i = 0; i < ARR_LEN; ++i) {

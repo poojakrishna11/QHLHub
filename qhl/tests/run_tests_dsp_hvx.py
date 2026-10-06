@@ -181,7 +181,54 @@ def clean_build():
 
 def build_sources():
     try:
-        process = subprocess.run(['make', 'RUN_ON_HVX=1',f'V={Q6VERSION}'],check=True, cwd=VECTOR_TESTS_LOCATION)
+        process = subprocess.run(['make', 'RUN_ON_HVX=1',f'V={Q6VERSION}', f'-j{os.cpu_count() or 4}'],check=True, cwd=VECTOR_TESTS_LOCATION)
+    except subprocess.CalledProcessError as e:
+        print(f"Error: {e}")
+        sys.exit(1)
+
+def _build_static_libs():
+    # Build static libs + shared test helpers needed 
+	# Only for build_lib() and build_single()
+    try:
+        subprocess.run(['make', 'RUN_ON_HVX=1', 'qhl_libs', 'qhl_hvx_libs', 'gtest_libs', 'common_objs', f'V={Q6VERSION}'], check=True, cwd=VECTOR_TESTS_LOCATION)
+    except subprocess.CalledProcessError as e:
+        print(f"Error: {e}")
+        sys.exit(1)
+
+def _strip_hvx(lib):
+    # Map an HVX output lib name to its source dir for SRC_FF (e.g. 'qhdsp_hvx/filters' -> 'qhdsp/filters').
+    parts = lib.split('/', 1)
+    parts[0] = parts[0].replace('_hvx', '', 1)
+    return '/'.join(parts)
+
+def build_lib(lib, sim_only=False, dsp_only=False):
+    # Build only the given library's test/benchmark executables
+    _build_static_libs()
+    cmd = ['make', 'RUN_ON_HVX=1', 'compile', f'SRC_FF={lib}', f'V={Q6VERSION}']
+    if sim_only:
+        cmd.append('BUILD_MODE=sim')
+    elif dsp_only:
+        cmd.append('BUILD_MODE=dsp')
+    cmd.append(f'-j{os.cpu_count() or 4}')
+    try:
+        subprocess.run(cmd, check=True, cwd=VECTOR_TESTS_LOCATION)
+    except subprocess.CalledProcessError as e:
+        print(f"Error: {e}")
+        sys.exit(1)
+
+def build_single(lib, so_stem, sim_only=False, dsp_only=False):
+    # Build only the one test/benchmark .so for the requested kernel.
+    _build_static_libs()
+    src_ff = _strip_hvx(lib)
+    so_name = so_stem if so_stem.endswith('.so') else f'{so_stem}.so'
+    targets = []
+    if not dsp_only:
+        targets.append(f'output/{Q6VERSION}/sim/{lib}/{so_name}')
+    if not sim_only:
+        targets.append(f'output/{Q6VERSION}/dsp/{lib}/{so_name}')
+    cmd = ['make', 'RUN_ON_HVX=1', 'compile', f'SRC_FF={src_ff}', f'V={Q6VERSION}', f'TARGETS={" ".join(targets)}']
+    try:
+        subprocess.run(cmd, check=True, cwd=VECTOR_TESTS_LOCATION)
     except subprocess.CalledProcessError as e:
         print(f"Error: {e}")
         sys.exit(1)
@@ -214,7 +261,7 @@ def run_sub_lib(sub_lib, is_benchmark=None, sim_test=None):
     for lib in ensure_list(sub_lib):
         lib_parts = lib.split('/')
         if not lib_parts[0].endswith("_hvx"): lib_parts[0] = lib_parts[0] + "_hvx"
-        dir_path = os.path.join(VECTOR_TESTS_LOCATION, "output", target_type, *lib_parts)
+        dir_path = os.path.join(VECTOR_TESTS_LOCATION, "output", Q6VERSION, target_type, *lib_parts)
         if not os.path.isdir(dir_path):
             print(f"The {lib} library doesnt exist")
             return 1  # error if folder doesn't exist
@@ -273,7 +320,7 @@ def run_single_test(test_name, test_type, is_benchmark):
     if clean_tests(test_name) != 0:
         return 1
 
-    cmd = f"adb push {VECTOR_TESTS_LOCATION}/output/dsp/{test_type}/{lib_name} {HLOS_DST}/lib/rfsa/dsp/sdk"
+    cmd = f"adb push {VECTOR_TESTS_LOCATION}/output/{Q6VERSION}/dsp/{test_type}/{lib_name} {HLOS_DST}/lib/rfsa/dsp/sdk"
     return_value = os.system(cmd)
     error = check_return_value(return_value, cmd)
     if error != 0:
@@ -347,7 +394,7 @@ def run_single_test_on_simulator(test_name, test_type, is_benchmark=None):
     if not test_name.endswith(".so"):
         test_name += ".so"  
     RUN_MAIN_HEXAGON = ( f"{HEXAGON_SDK_ROOT}/libs/run_main_on_hexagon/ship/" f"hexagon_{TOOLS_VERSION}_{Q6VERSION}/run_main_on_hexagon_sim" )
-    dir_path = os.path.join(VECTOR_TESTS_LOCATION, 'output', 'sim', test_type)
+    dir_path = os.path.join(VECTOR_TESTS_LOCATION, 'output', Q6VERSION, 'sim', test_type)
     test_path = os.path.join(dir_path, test_name)
     
     with open(REPORT_SIM, "a") as f:

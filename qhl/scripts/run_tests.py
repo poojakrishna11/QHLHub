@@ -102,14 +102,12 @@ def main():
     if options.clean_build:
         module.clean_build()
 
-    # Always build sources after optional clean
-    module.build_sources()
-
     # case: arch provided, test passed-> Run the specific testcase / all testcases for that libs
     if options.test:
         # check if its a singletest or a library name:
         if module.check_libs(options.test): # confirms its a library
-            #benchmark_test
+            # Build only this library's executables, not the full sweep.
+            module.build_lib(options.test, sim_only=options.run_sim, dsp_only=not options.run_sim)
             run_lib_tests(module, options.test, options.run_benchmark, sim=options.run_sim)
         else: # confirms its a single test
             kernel_info = dict_kernels.get(options.test)
@@ -135,11 +133,14 @@ def main():
                 test_type = "/".join(parts)
             else:
                 test_type = dict_kernels[options.test]['lib']
-            
+
+            # Build only this single test's .so, not the full sweep.
+            module.build_single(test_type, test_name, sim_only=options.run_sim, dsp_only=not options.run_sim)
             run_single_test(module, test_name, test_type, benchmark=options.run_benchmark, sim=options.run_sim)
 
     # case: arch provided, brnchmark flag set -> Run only the benchmark tests on sim else run all test on target
     elif options.run_benchmark:
+        module.build_sources()
         if options.run_sim:
             if module.run_benchmark_tests_on_simulator() !=0:
                 sys.exit(1)
@@ -147,12 +148,14 @@ def main():
             if module.run_all(options.run_benchmark) != 0:
                 sys.exit(1)
 
-    # Case: arch provided , sim run flag set -> run accuracy testcases on simulator 
+    # Case: arch provided , sim run flag set -> run accuracy testcases on simulator
     elif options.run_sim:
+        module.build_sources()
         if module.run_accuracy_tests_on_simulator() != 0:
             sys.exit(1)
     # Case: arch provided, run all tests on target
     else:
+        module.build_sources()
         if module.run_all(options.run_benchmark) != 0:
             sys.exit(1)
     
