@@ -132,7 +132,13 @@ def push_test_data(lib):
 
 #Push binaries from run_main_on_hexagon library to /vendor/bin/ or /usr/bin/ depending on the HLOS environment
 def push_run_main_on_hexagon_binaries():
-    
+
+    cmd = f"adb shell mkdir -p {HLOS_DST}/lib/rfsa/dsp/sdk"
+    return_value = os.system(cmd)
+    error = check_return_value(return_value, cmd)
+    if (error != 0):
+        return error
+
     cmd = f'adb push {run_main_on_hexagon_path}/hexagon_{TOOLS_VERSION}_{Q6VERSION}/librun_main_on_hexagon_skel.so  {HLOS_DST}/lib/rfsa/dsp/sdk'
     return_value = os.system(cmd)
     error = check_return_value(return_value, cmd)
