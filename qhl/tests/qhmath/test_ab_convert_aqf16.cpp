@@ -12,6 +12,7 @@
 #include <algorithm>
 #include "hexagon_protos.h"
 #include "hexagon_types.h"
+
 #if (RUN_ON_HVX==1)
     #include "qhmath_hvx.h"
     #include "qhmath_hvx_cvt.h"
