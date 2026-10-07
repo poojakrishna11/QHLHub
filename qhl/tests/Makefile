@@ -4,7 +4,9 @@ else
 SHELL=/bin/bash
 endif
 
-ifeq ($(V),v81)
+ifeq ($(V),v85)
+        Q6VERSION = v85
+else ifeq ($(V),v81)
 	Q6VERSION = v81
 else ifeq ($(V),v79)
 	Q6VERSION = v79
