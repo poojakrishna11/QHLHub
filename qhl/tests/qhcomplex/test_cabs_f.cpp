@@ -15,6 +15,7 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #include <cstdint>
 #include <cstddef>
 #include <cstdlib>
+
 extern "C" {
 #if RUN_ON_HVX != 1
 #include "qhcomplex.h"

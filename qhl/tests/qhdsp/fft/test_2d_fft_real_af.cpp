@@ -21,7 +21,7 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #include "qhdsp_test_common.h"
 #include "qhdsp_hvx.h"
 #include "qhdsp_hvx_common.h"
-#include "qhl_common.h"
+#include "qhl_common.h" 
 
 #define MAX_FFT_WINDOW_SIZE 4096
 #define FFT_WINDOW_SIZE     256
