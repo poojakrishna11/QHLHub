@@ -193,10 +193,10 @@ qhdsp_fir_af:
     DEALLOC_RETURN
 }
     .falign
-.L_input_error:
+.L_input_error:                                // frame was allocated on entry, so must be released here
 {
     r0 = #-1
-    jumpr r31
+    DEALLOC_RETURN
 }
 
     .size    qhdsp_fir_af, .-qhdsp_fir_af
