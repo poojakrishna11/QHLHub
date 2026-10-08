@@ -97,6 +97,11 @@ static void run_accuracy(uint32_t n_points,
                                       sizeof(float),
                                       (size_t)(nPoints * sizeof(float)));
     ASSERT_TRUE(twiddle1_new && twiddle2_new && asm_fft_half && asm_fft_full && asm_ifft);
+    /* opt kernel uses its own twiddle layout, distinct from twiddle1/twiddle2 */
+#if (RUN_ON_HVX != 1)
+    tw_gen(twiddle1_new, nPoints / 2);
+    rw_gen(twiddle2_new, nPoints / 2);
+#endif
 #else
     float *twiddle1_new = NULL;
     float *twiddle2_new = NULL;

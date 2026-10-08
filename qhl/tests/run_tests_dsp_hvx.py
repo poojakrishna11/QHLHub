@@ -60,7 +60,10 @@ def set_q6version(version):
     global UNSIGNED_PD
     Q6VERSION = version
     UNSIGNED_PD = 1 if Q6VERSION > 'v68' else 0
-    if Q6VERSION == 'v81':
+	
+    if Q6VERSION == 'v85':
+        HEX_SIM_ARG = f"-m{Q6VERSION}na_1 --quiet"	
+    elif Q6VERSION == 'v81':
         HEX_SIM_ARG = f"-m{Q6VERSION}qa_1 --quiet"
     elif Q6VERSION == 'v79':
         HEX_SIM_ARG = f"-m{Q6VERSION}na_1 --quiet"
@@ -75,7 +78,9 @@ def set_q6version(version):
     else:
         HEX_SIM_ARG = f"-m{Q6VERSION}a_1024 --quiet"
 
-    if Q6VERSION == 'v81':
+    if Q6VERSION == 'v85':
+        HEX_SIM_ARG_TIMING = f"-m{Q6VERSION}na_1 --timing --quiet"	
+    elif Q6VERSION == 'v81':
         HEX_SIM_ARG_TIMING = f"-m{Q6VERSION}qa_1 --timing --quiet"
     elif Q6VERSION == 'v79':
         HEX_SIM_ARG_TIMING = f"-m{Q6VERSION}na_1 --timing --quiet"

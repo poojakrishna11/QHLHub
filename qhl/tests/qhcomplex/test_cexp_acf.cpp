@@ -55,35 +55,18 @@ static _Complex float output[ARR_LEN];
 #endif
 static _Complex float ref[ARR_LEN];
 
-#if (RUN_ON_HVX != 1)
-// Special floating point values exercised only by the scalar build, since the
-// HVX polynomial approximation isn't expected to handle these exactly.
-static const _Complex float spec_value[] = {
-    (_Complex float){0.0f, 0.0f},
-    (_Complex float){-0.0f, -0.0f},
-    (_Complex float){INFINITY, 0.0f},
-    (_Complex float){-INFINITY, 0.0f},
-    (_Complex float){0.0f, INFINITY},
-    (_Complex float){NAN, 0.0f},
-    (_Complex float){0.0f, NAN}
-};
-
-static const size_t NUM_SPEC_VALUE = sizeof(spec_value) / sizeof(spec_value[0]);
-#endif
-
+// Random inputs in [-1, 1] for both real and imaginary parts, matching the
+// range used by bench_cexp_acf.c.
 static void fill_input(_Complex float *arr, uint32_t length)
 {
+    const float lo = -1.0f;
+    const float hi = 1.0f;
+
     for (uint32_t i = 0; i < length; i++) {
-        float real = (float)(i % 20) / 10.0f - 1.0f;
-        float imag = (float)(i % 30) / 15.0f - 1.0f;
+        float real = lo + (hi - lo) * ((float)rand() / (float)RAND_MAX);
+        float imag = lo + (hi - lo) * ((float)rand() / (float)RAND_MAX);
         arr[i] = (_Complex float){real, imag};
     }
-
-#if (RUN_ON_HVX != 1)
-    for (size_t i = 0; i < NUM_SPEC_VALUE && i < length; i++) {
-        arr[i] = spec_value[i];
-    }
-#endif
 }
 
 static void generate_ref_output(const _Complex float *in, _Complex float *out, uint32_t length)

@@ -62,11 +62,18 @@ static void run_accuracy(void)
         coefs[i] = -1.0f + 2.0f * ((float)rand() / (float)RAND_MAX);
     #else
     memcpy((void *)coefs, (const void *)fir_coeffs_2kHz_LP_64taps_f, TAPS * sizeof(float));
+    //Zero-pad initial FIR history and delay line
+    memset(input, 0, (TAPS - 1) * sizeof(float));
+    memset(delay_line, 0, sizeof(delay_line));
     #endif
 
     bkfir_ref(input, coefs, ref);
 
+    #if (RUN_ON_HVX == 1)
     int32_t ret = qhl_fir_af(input, coefs, TAPS, LENGTH, output);
+    #else
+    int32_t ret = qhl_fir_af(&input[TAPS - 1], coefs, TAPS, LENGTH, output);
+    #endif
     ASSERT_EQ(ret, 0);
 
     for (uint32_t i = 0; i < LENGTH; i++) {

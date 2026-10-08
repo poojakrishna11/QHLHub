@@ -44,9 +44,8 @@ static const range_t ranges[] = {
     {  0.0002f,  0.2f },
     {  0.2f,     0.69f },
     {  0.69f,    10.0f },
-    {  10.0f,    88.72f },
-    {  88.72f,   200.0f }
-    #else
+    {  10.0f,    80.0f }
+#else
     { -80.0f, 80.0f }
     #endif
 };

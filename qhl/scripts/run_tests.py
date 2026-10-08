@@ -30,7 +30,7 @@ def load_module(module_name, file_path):
 
 # arguments parser
 def common_args(parser):
-    parser.add_argument("--arch", required=True, dest='arch_version', choices=["v68","v69","v73","v75","v79","v81"], help='Specify arch Versions of DSP')
+    parser.add_argument("--arch", required=True, dest='arch_version', choices=["v68","v69","v73","v75","v79","v81","v85"], help='Specify arch Versions of DSP')
     parser.add_argument("--sim", action='store_true', dest='run_sim', help='Run the tests on the simulator')
     parser.add_argument("--clean", action='store_true', dest='clean_build', help='Clean the build')
     parser.add_argument("--benchmark", dest="run_benchmark", action='store_true', help= "Run only the benchmark tests")
