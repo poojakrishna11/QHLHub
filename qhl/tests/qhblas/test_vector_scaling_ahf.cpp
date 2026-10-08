@@ -83,7 +83,7 @@ int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
 #if RUN_ON_HVX == 1
-  #if __HEXAGON_ARCH__ >= 68 && __HEXAGON_ARCH__ < 79
+  #if __HEXAGON_ARCH__ >= 68
     return RUN_ALL_TESTS();
   #else
     std::cout << "HVX float not supported for this architecture\n";
