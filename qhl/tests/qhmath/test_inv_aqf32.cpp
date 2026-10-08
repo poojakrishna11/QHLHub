@@ -75,13 +75,13 @@ static const size_t RANGE_CNT = sizeof(ranges) / sizeof(ranges[0]);
 /* -------------------------------------------------------------------------- */
 
 // global test arrays
-static qf32_t input[ARR_LEN];
-static qf32_t output[ARR_LEN];
-static float input_f[ARR_LEN];
-static float ref_f[ARR_LEN];
-static float output_f[ARR_LEN];
-static qf32_t input_qf32[ARR_LEN];
-static qf32_t output_qf32[ARR_LEN];
+// The qf32 <-> sf conversion kernels require 128-byte aligned buffers.
+
+static float input_f[ARR_LEN] __attribute__((aligned(128)));
+static float ref_f[ARR_LEN] __attribute__((aligned(128)));
+static float output_f[ARR_LEN] __attribute__((aligned(128)));
+static qf32_t input_qf32[ARR_LEN] __attribute__((aligned(128)));
+static qf32_t output_qf32[ARR_LEN] __attribute__((aligned(128)));
 
 // Random float input generator
 static void fill_random_input(float *arr, size_t len) {
@@ -124,10 +124,10 @@ static void convert_qf32_to_float(const qf32_t *in,
 /* -------------------------------------------------------------------------- */
 
 TEST(InvAQF32_HVXTest, InvalidInputs) {
-    EXPECT_EQ(qhl_inv_aqf32(nullptr, output, ARR_LEN), -1);
-    EXPECT_EQ(qhl_inv_aqf32(input, nullptr, ARR_LEN), -1);
+    EXPECT_EQ(qhl_inv_aqf32(nullptr, output_qf32, ARR_LEN), -1);
+    EXPECT_EQ(qhl_inv_aqf32(input_qf32, nullptr, ARR_LEN), -1);
     EXPECT_EQ(qhl_inv_aqf32(nullptr, nullptr, ARR_LEN), -1);
-    EXPECT_EQ(qhl_inv_aqf32(input, output, 0), -1);
+    EXPECT_EQ(qhl_inv_aqf32(input_qf32, output_qf32, 0), -1);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -167,7 +167,7 @@ int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
 #if RUN_ON_HVX == 1
-  #if __HEXAGON_ARCH__ >= 68 && __HEXAGON_ARCH__ < 79
+  #if __HEXAGON_ARCH__ >= 68
     return RUN_ALL_TESTS();
   #else
     std::cout << "HVX float not supported for this architecture\n";

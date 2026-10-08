@@ -25,10 +25,9 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #if __HVX_ARCH__ >= 68
 
 #include "qhblas_hvx.h"
+#include "hvx_internal.h"
 #include <hexagon_types.h>
 #include <hexagon_protos.h>
-
-#define VLEN 128
 
 int32_t qhblas_hvx_hermitian_transpose_acf(
     float complex *restrict input,
@@ -43,7 +42,16 @@ int32_t qhblas_hvx_hermitian_transpose_acf(
 
     const int32_t stride = VLEN / (int32_t)sizeof(float complex); /* 16 complex per vector */
 
-    HVX_Vector neg_mask = Q6_V_vsplat_R(0x80000000);
+    // Interleaved [re, im, re, im, ...]: conjugation flips the sign bit of every odd word.
+    HVX_Vector conj_mask;
+    {
+        qhl_hvx_vector_array m;
+        for (int32_t w = 0; w < 32; w++)
+        {
+            m.uint32_array[w] = (w & 1) ? 0x80000000u : 0u;
+        }
+        conj_mask = m.vector;
+    }
 
     float complex __attribute__((aligned(VLEN))) gather_buf[16];
 
@@ -59,17 +67,7 @@ int32_t qhblas_hvx_hermitian_transpose_acf(
                 gather_buf[u] = input[(size_t)(i + (uint32_t)u) * n + j];
             }
 
-            HVX_Vector gathered = *(HVX_Vector *)gather_buf;
-
-            HVX_VectorPair deinterleaved = Q6_W_vdeal_VVR(gathered, gathered, -4);
-            HVX_Vector real = Q6_V_lo_W(deinterleaved);
-            HVX_Vector imag = Q6_V_hi_W(deinterleaved);
-
-            imag = Q6_V_vxor_VV(imag, neg_mask);
-
-            HVX_VectorPair interleaved = Q6_W_vshuff_VVR(imag, real, -4);
-            HVX_Vector conjugated = Q6_V_lo_W(interleaved);
-
+            HVX_Vector conjugated = Q6_V_vxor_VV(*(HVX_Vector *)gather_buf, conj_mask);
             *(HVX_UVector *)(out_row + i) = conjugated;
         }
 
@@ -82,20 +80,8 @@ int32_t qhblas_hvx_hermitian_transpose_acf(
                 gather_buf[u] = input[(size_t)(i + u) * n + j];
             }
 
-            HVX_Vector gathered = *(HVX_Vector *)gather_buf;
-
-            HVX_VectorPair deinterleaved = Q6_W_vdeal_VVR(gathered, gathered, -4);
-            HVX_Vector real = Q6_V_lo_W(deinterleaved);
-            HVX_Vector imag = Q6_V_hi_W(deinterleaved);
-
-            imag = Q6_V_vxor_VV(imag, neg_mask);
-
-            HVX_VectorPair interleaved = Q6_W_vshuff_VVR(imag, real, -4);
-            HVX_Vector conjugated = Q6_V_lo_W(interleaved);
-
-            int32_t tail_bytes = (int32_t)tail_count * (int32_t)sizeof(float complex);
-            HVX_VectorPred pred = Q6_Q_vsetq2_R(tail_bytes);
-            Q6_vmem_QRIV(pred, (HVX_Vector *)(out_row + i), conjugated);
+            HVX_Vector conjugated = Q6_V_vxor_VV(*(HVX_Vector *)gather_buf, conj_mask);
+            vstu_variable(out_row + i, tail_count * (uint32_t)sizeof(float complex), conjugated);
         }
     }
 

@@ -105,9 +105,11 @@ TEST(AQF32ConvertAW_HVXTest, ValidInputs) {
 
     EXPECT_EQ(qhl_aqf32_convert_aw(input, output, ARR_LEN), 0);
 
+    // Treat exact output matches as a pass since qhl_cmp_qf32() can report a low score when error is zero.
+    bool exact_match = std::equal(output, output + ARR_LEN, ref);
     float cmp_score = qhl_cmp_qf32(ref, output, ARR_LEN);
 
-    EXPECT_GE(cmp_score, 23.0f)
+    EXPECT_TRUE(exact_match || cmp_score >= 23.0f)
         << "Comparison score too low: " << cmp_score;
 }
 

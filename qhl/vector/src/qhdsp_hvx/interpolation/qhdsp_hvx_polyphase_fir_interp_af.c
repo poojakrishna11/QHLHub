@@ -40,9 +40,9 @@
 Copyright (c) 2026 Qualcomm Technologies Incorporated.
 All Rights Reserved. Qualcomm Proprietary and Confidential.
 =============================================================================**/
-#if __HVX_ARCH__ >= 68 && __HVX_ARCH__ < 79
+#if __HVX_ARCH__ >= 68
 
-#include "hvx_internal.h"
+#include "hvx_sf_math.h"
 
 #ifndef VLEN
 #define VLEN 128
@@ -50,89 +50,50 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 
 #define QFLOATS_PER_VEC (VLEN/sizeof(float))
 
-static inline float hvx_horizontal_sum_qf32(HVX_Vector acc_qf, HVX_Vector zero_v)
+/* Sum of all 32 sf lanes via a rotate-and-add tree. */
+static inline float hvx_horizontal_sum_sf(HVX_Vector acc_sf)
 {
-    HVX_Vector acc_sf = Q6_Vsf_equals_Vqf32(acc_qf);
-    HVX_Vector r16 = Q6_V_vror_VR(acc_sf, 64);
-    HVX_Vector s16 = Q6_Vsf_equals_Vqf32(Q6_Vqf32_vadd_Vqf32Vqf32(
-        Q6_Vqf32_vadd_VsfVsf(acc_sf, zero_v), Q6_Vqf32_vadd_VsfVsf(r16, zero_v)));
-    HVX_Vector r8 = Q6_V_vror_VR(s16, 32);
-    HVX_Vector s8 = Q6_Vsf_equals_Vqf32(Q6_Vqf32_vadd_Vqf32Vqf32(
-        Q6_Vqf32_vadd_VsfVsf(s16, zero_v), Q6_Vqf32_vadd_VsfVsf(r8, zero_v)));
-    HVX_Vector r4 = Q6_V_vror_VR(s8, 16);
-    HVX_Vector s4 = Q6_Vsf_equals_Vqf32(Q6_Vqf32_vadd_Vqf32Vqf32(
-        Q6_Vqf32_vadd_VsfVsf(s8, zero_v), Q6_Vqf32_vadd_VsfVsf(r4, zero_v)));
-    HVX_Vector r2 = Q6_V_vror_VR(s4, 8);
-    HVX_Vector s2 = Q6_Vsf_equals_Vqf32(Q6_Vqf32_vadd_Vqf32Vqf32(
-        Q6_Vqf32_vadd_VsfVsf(s4, zero_v), Q6_Vqf32_vadd_VsfVsf(r2, zero_v)));
-    HVX_Vector r1 = Q6_V_vror_VR(s2, 4);
-    HVX_Vector s1 = Q6_Vsf_equals_Vqf32(Q6_Vqf32_vadd_Vqf32Vqf32(
-        Q6_Vqf32_vadd_VsfVsf(s2, zero_v), Q6_Vqf32_vadd_VsfVsf(r1, zero_v)));
+    acc_sf = hvx_sf_add(acc_sf, Q6_V_vror_VR(acc_sf, 64));
+    acc_sf = hvx_sf_add(acc_sf, Q6_V_vror_VR(acc_sf, 32));
+    acc_sf = hvx_sf_add(acc_sf, Q6_V_vror_VR(acc_sf, 16));
+    acc_sf = hvx_sf_add(acc_sf, Q6_V_vror_VR(acc_sf, 8));
+    acc_sf = hvx_sf_add(acc_sf, Q6_V_vror_VR(acc_sf, 4));
 
     union { HVX_Vector v; float f[QFLOATS_PER_VEC]; } u;
-    u.v = s1;
+    u.v = acc_sf;
     return u.f[0];
 }
 
+/* Dot product of one polyphase branch. Accumulation is kept in sf: on v79+
+ * qf32 accumulators fed with zero-padded lanes can lose their normalization
+ * and produce garbage, so every step is converted back to sf. */
 static float polyphase_phase_dot(const float *restrict input,
                                  uint32_t input_len,
                                  uint32_t in_offset,
                                  const float *restrict phase_coeffs,
-                                 uint32_t taps_per_phase,
-                                 HVX_Vector zero_v,
-                                 HVX_Vector zero_qf)
+                                 uint32_t taps_per_phase)
 {
-    uint32_t stride    = QFLOATS_PER_VEC;
-    uint32_t vec_iters  = taps_per_phase / stride;
-    uint32_t tail_taps  = taps_per_phase % stride;
-    HVX_Vector acc_qf  = zero_qf;
+    uint32_t stride = QFLOATS_PER_VEC;
+    HVX_Vector acc = Q6_V_vzero();
 
     float gather_buf[QFLOATS_PER_VEC] __attribute__((aligned(VLEN)));
+    float coeff_buf[QFLOATS_PER_VEC] __attribute__((aligned(VLEN)));
 
-    for (uint32_t t = 0; t < vec_iters; t++)
+    for (uint32_t tap_base = 0; tap_base < taps_per_phase; tap_base += stride)
     {
-        uint32_t tap_base = t * stride;
         for (uint32_t i = 0; i < stride; i++)
         {
-            uint32_t idx = in_offset + tap_base + i;
-            gather_buf[i] = (idx < input_len) ? input[idx] : 0.0f;
+            uint32_t tap = tap_base + i;
+            uint32_t idx = in_offset + tap;
+            int valid = (tap < taps_per_phase) && (idx < input_len);
+            gather_buf[i] = valid ? input[idx] : 0.0f;
+            coeff_buf[i]  = valid ? phase_coeffs[tap] : 0.0f;
         }
 
-        HVX_Vector input_v = *(const HVX_Vector *)gather_buf;
-        HVX_Vector coeff_v = *(const HVX_UVector *)(phase_coeffs + tap_base);
-        HVX_Vector input_qf = Q6_Vqf32_vadd_VsfVsf(input_v, zero_v);
-        HVX_Vector coeff_qf = Q6_Vqf32_vadd_VsfVsf(coeff_v, zero_v);
-        acc_qf = Q6_Vqf32_vadd_Vqf32Vqf32(acc_qf, Q6_Vqf32_vmpy_Vqf32Vqf32(input_qf, coeff_qf));
+        acc = hvx_sf_fma(*(const HVX_Vector *)gather_buf, *(const HVX_Vector *)coeff_buf, acc);
     }
 
-    if (tail_taps > 0)
-    {
-        float coeff_buf[QFLOATS_PER_VEC] __attribute__((aligned(VLEN)));
-        uint32_t tap_base = vec_iters * stride;
-
-        for (uint32_t i = 0; i < stride; i++)
-        {
-            if (i < tail_taps)
-            {
-                uint32_t idx = in_offset + tap_base + i;
-                gather_buf[i] = (idx < input_len) ? input[idx] : 0.0f;
-                coeff_buf[i]  = phase_coeffs[tap_base + i];
-            }
-            else
-            {
-                gather_buf[i] = 0.0f;
-                coeff_buf[i]  = 0.0f;
-            }
-        }
-
-        HVX_Vector input_v = *(const HVX_Vector *)gather_buf;
-        HVX_Vector coeff_v = *(const HVX_Vector *)coeff_buf;
-        HVX_Vector input_qf = Q6_Vqf32_vadd_VsfVsf(input_v, zero_v);
-        HVX_Vector coeff_qf = Q6_Vqf32_vadd_VsfVsf(coeff_v, zero_v);
-        acc_qf = Q6_Vqf32_vadd_Vqf32Vqf32(acc_qf, Q6_Vqf32_vmpy_Vqf32Vqf32(input_qf, coeff_qf));
-    }
-
-    return hvx_horizontal_sum_qf32(acc_qf, zero_v);
+    return hvx_horizontal_sum_sf(acc);
 }
 
 int32_t qhdsp_hvx_polyphase_fir_interp_af(const float *restrict input,
@@ -154,9 +115,6 @@ int32_t qhdsp_hvx_polyphase_fir_interp_af(const float *restrict input,
     uint32_t output_len     = input_len * L;
     uint32_t stride           = QFLOATS_PER_VEC;
 
-    HVX_Vector zero_v  = Q6_V_vzero();
-    HVX_Vector zero_qf = Q6_Vqf32_vadd_VsfVsf(zero_v, zero_v);
-
     float out_buf[QFLOATS_PER_VEC] __attribute__((aligned(VLEN)));
 
     for (uint32_t block_start = 0; block_start < output_len; block_start += stride)
@@ -171,8 +129,7 @@ int32_t qhdsp_hvx_polyphase_fir_interp_af(const float *restrict input,
             const float *phase_coeffs = coeffs + phase * taps_per_phase;
 
             out_buf[lane] = polyphase_phase_dot(input, input_len, in_offset,
-                                                phase_coeffs, taps_per_phase,
-                                                zero_v, zero_qf);
+                                                phase_coeffs, taps_per_phase);
         }
 
         for (uint32_t lane = block_len; lane < stride; lane++)
@@ -230,4 +187,4 @@ int32_t qhdsp_hvx_polyphase_interleave_af(const float *restrict phase_grouped,
 
     return 0;
 }
-#endif /* __HVX_ARCH__ >= 68 && __HVX_ARCH__ < 79 */
+#endif /* __HVX_ARCH__ >= 68 */

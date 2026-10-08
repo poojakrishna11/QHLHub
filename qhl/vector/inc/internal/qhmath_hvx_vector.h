@@ -1872,13 +1872,13 @@ static HVX_INLINE_ALWAYS HVX_Vector qhmath_hvx_asin_vhf(HVX_Vector sline) {
 }
 
 /**
- * @brief       Computes the inverse cosine on all IEEE 32-bit float elements of
- *              an HVX vector.
+ * @brief       Piecewise-polynomial approximation of acos(x) on IEEE 32-bit float
+ *              elements of an HVX vector. Internal helper for qhmath_hvx_acos_vf,
+ *              which only calls it for x <= 0.8; use qhmath_hvx_acos_vf instead.
  * @param[in]   sline           Input vector of 32-bit float values.
  * @return      Output vector of 32-bit float values.
- * @note        Quadratic interpolation is used for [0.998, 1.0] and [-1.0, -0.999] intervals
  */
-static HVX_INLINE_ALWAYS HVX_Vector qhmath_hvx_acos_vf(HVX_Vector sline) {
+static HVX_INLINE_ALWAYS HVX_Vector qhmath_hvx_acos_vf_poly(HVX_Vector sline) {
 
     uint32_t scale_v_val = 0x40fffffe;
     uint32_t input_min_val = 0xbf800000;// -1.0
@@ -2041,6 +2041,34 @@ static HVX_INLINE_ALWAYS HVX_Vector qhmath_hvx_acos_vf(HVX_Vector sline) {
 
     /* Store results to the output buffer and convert from qf32 to sf */
     return Q6_Vsf_equals_Vqf32(output_v);
+}
+
+/* sqrt_vf is defined later in this header; declare it for acos_vf below. */
+static HVX_INLINE_ALWAYS HVX_Vector qhmath_hvx_sqrt_vf(HVX_Vector sline);
+
+/**
+ * @brief       Computes the inverse cosine on all IEEE 32-bit float elements
+ *              of an HVX vector.
+ * @param[in]   sline           Input vector of 32-bit float values.
+ * @return      Output vector of 32-bit float values.
+ * @note        Near x = 1, acos(x) ~ sqrt(2(1-x)), which a polynomial in x cannot
+ *              follow (the segmented fit reached ~15% relative error just below 1).
+ *              For x > 0.8 use the identity acos(x) = 2*asin(sqrt((1-x)/2)), whose
+ *              asin argument stays in [0, 0.32] where asin_vf is accurate.
+ */
+static HVX_INLINE_ALWAYS HVX_Vector qhmath_hvx_acos_vf(HVX_Vector sline) {
+    HVX_Vector zero_v_sf = Q6_V_vzero();
+    HVX_Vector one_v_sf = Q6_V_vsplat_R(0x3f800000);   /* 1.0 */
+    HVX_Vector half_v_sf = Q6_V_vsplat_R(0x3f000000);  /* 0.5 */
+
+    HVX_Vector one_minus_x = Q6_Vsf_equals_Vqf32(Q6_Vqf32_vsub_VsfVsf(one_v_sf, sline));
+    one_minus_x = Q6_Vsf_vmax_VsfVsf(one_minus_x, zero_v_sf);
+    HVX_Vector t = qhmath_hvx_sqrt_vf(Q6_Vsf_equals_Vqf32(Q6_Vqf32_vmpy_VsfVsf(one_minus_x, half_v_sf)));
+    HVX_Vector asin_t = qhmath_hvx_asin_vf(t);
+    HVX_Vector near_one = Q6_Vsf_equals_Vqf32(Q6_Vqf32_vadd_VsfVsf(asin_t, asin_t));
+
+    HVX_VectorPred use_identity = Q6_Q_vcmp_gt_VsfVsf(sline, Q6_V_vsplat_R(0x3f4ccccd));  /* 0.8 */
+    return Q6_V_vmux_QVV(use_identity, near_one, qhmath_hvx_acos_vf_poly(sline));
 }
 
 /**

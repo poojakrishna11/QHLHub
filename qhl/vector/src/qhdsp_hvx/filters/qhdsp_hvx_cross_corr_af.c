@@ -19,7 +19,7 @@
 Copyright (c) 2026 Qualcomm Technologies Incorporated.
 All Rights Reserved. Qualcomm Proprietary and Confidential.
 =============================================================================**/
-#if __HVX_ARCH__ >= 68 && __HVX_ARCH__ < 79
+#if __HVX_ARCH__ >= 68
 
 #include "hvx_internal.h"
 
@@ -81,13 +81,14 @@ int32_t qhdsp_hvx_cross_corr_af(const float *restrict a,
             HVX_Vector a_vec_qf = Q6_Vqf32_vadd_VsfVsf(a_vec_sf, zero_v);
 
             HVX_Vector b_vec_sf = *(const HVX_UVector *)(b + i + lag_base);
-            HVX_Vector b_vec_qf = Q6_Vqf32_vadd_VsfVsf(b_vec_sf, zero_v);
 
-            /* Mask: valid for lag k if i < n - (lag_base + k), i.e., k < n - lag_base - i */
+            /* Mask: valid for lag k if i < n - (lag_base + k), i.e., k < n - lag_base - i.
+             * Masking is done on the sf value so the select stays type-consistent. */
             uint32_t valid_lags = n - lag_base - i;
             uint32_t valid_bytes = valid_lags * (uint32_t)sizeof(float);
             HVX_VectorPred pred = Q6_Q_vsetq2_R(valid_bytes);
-            b_vec_qf = Q6_V_vmux_QVV(pred, b_vec_qf, zero_qf);
+            b_vec_sf = Q6_V_vmux_QVV(pred, b_vec_sf, zero_v);
+            HVX_Vector b_vec_qf = Q6_Vqf32_vadd_VsfVsf(b_vec_sf, zero_v);
 
             HVX_Vector prod = Q6_Vqf32_vmpy_Vqf32Vqf32(a_vec_qf, b_vec_qf);
             acc_qf = Q6_Vqf32_vadd_Vqf32Vqf32(acc_qf, prod);
@@ -102,4 +103,4 @@ int32_t qhdsp_hvx_cross_corr_af(const float *restrict a,
 
     return 0;
 }
-#endif /* __HVX_ARCH__ >= 68 && __HVX_ARCH__ < 79 */
+#endif /* __HVX_ARCH__ >= 68 */

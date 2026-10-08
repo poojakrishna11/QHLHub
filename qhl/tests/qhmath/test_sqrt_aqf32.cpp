@@ -75,8 +75,9 @@ static const range_t ranges[] = {
 };
 */
 
+// sqrt domain is x >= 0; sqrtf of a negative value is NaN and can never compare equal.
 static const range_t ranges[] = {
-  {-1000.0f, 1000.0f}
+  {0.0f, 1000.0f}
 };
 
 static const size_t RANGE_CNT = sizeof(ranges) / sizeof(ranges[0]);
@@ -91,8 +92,9 @@ static qf32_t output[ARR_LEN] __attribute__((aligned(128)));
 static float input_f[ARR_LEN] __attribute__((aligned(128)));
 static float ref_f[ARR_LEN] __attribute__((aligned(128)));
 static float output_f[ARR_LEN] __attribute__((aligned(128)));
-static qf32_t input_qf32[ARR_LEN];
-static qf32_t output_qf32[ARR_LEN];
+// The qf32 <-> sf conversion kernels require 128-byte aligned buffers.
+static qf32_t input_qf32[ARR_LEN] __attribute__((aligned(128)));
+static qf32_t output_qf32[ARR_LEN] __attribute__((aligned(128)));
 
 // Random float input generator
 static void fill_random_input(float *arr, size_t len) {

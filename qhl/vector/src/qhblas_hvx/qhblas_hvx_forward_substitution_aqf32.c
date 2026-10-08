@@ -16,7 +16,7 @@ Copyright (c) 2021 Qualcomm Technologies Incorporated.
 All Rights Reserved. Qualcomm Proprietary and Confidential.
 =============================================================================**/
 
-#if __HVX_ARCH__ >= 68 && __HEXAGON_ARCH__ < 79
+#if __HVX_ARCH__ >= 68
 
 #include "hvx_internal.h"
 #include "qhmath.h"
@@ -133,8 +133,9 @@ int32_t qhblas_hvx_forward_substitution_aqf32(qf32_t *restrict input1, qf32_t *r
 
         for (int32_t i = 64; i >= 4; i >>= 1)
         {
-            sout = Q6_Vqf32_vadd_Vqf32Vqf32(sout,
-                    Q6_V_vlalign_VVR(sout, zero, i));
+            // Shift an sf copy since v79+ does not preserve qf32 values across lane shifts.
+            sout = Q6_Vqf32_vadd_Vqf32Vsf(sout,
+                    Q6_V_vlalign_VVR(Q6_Vsf_equals_Vqf32(sout), zero, i));
         }
 
         HVX_Vector sout_qf32 = sout;

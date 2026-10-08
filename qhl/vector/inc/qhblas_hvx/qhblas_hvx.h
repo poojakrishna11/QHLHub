@@ -699,6 +699,19 @@ int32_t qhblas_hvx_vector_hadamard_ahf(__fp16 *input_1, __fp16 *input_2, __fp16 
 int32_t qhblas_hvx_vector_hadamard_af(float *input_1, float *input_2, float *output, uint32_t size);
 
 /**
+ * @brief       HVX function that calculates element-wise division of two 32-bit float input vectors
+ *              (output[i] = input_1[i] / input_2[i]) and stores the result in the output vector.
+ * @param[in]   input_1    Input vector of 32-bit float dividends. No alignment constraints.
+ * @param[in]   input_2    Input vector of 32-bit float divisors (must be non-zero). No alignment constraints.
+ * @param[out]  output     Output vector of 32-bit float values where results will be stored.
+ *                         No alignment constraints.
+ * @param[in]   size       Number of elements in input/output vector.
+ * @return      Function status: returns 0 on successful execution, otherwise -1.
+ */
+
+int32_t qhblas_hvx_vector_div_af(float *restrict input_1, float *restrict input_2, float *restrict output, uint32_t size);
+
+/**
  * @brief       HVX function that calculates dot product of two input 16-bit float vectors.
  * @param[in]   input_1    Input vector of 16-bit float values. No alignment constraints.
  * @param[in]   input_2    Input vector of 16-bit float values. No alignment constraints.

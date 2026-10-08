@@ -16,7 +16,7 @@ Copyright (c) 2021 Qualcomm Technologies Incorporated.
 All Rights Reserved. Qualcomm Proprietary and Confidential.
 =============================================================================**/
 
-#if __HVX_ARCH__ >= 68 && __HEXAGON_ARCH__ < 79
+#if __HVX_ARCH__ >= 68
 
 #include <stddef.h>
 #include "hvx_internal.h"
@@ -103,4 +103,4 @@ int32_t qhblas_hvx_vector_scaling_aqf32(
     return 0;
 }
 
-#endif /* __HVX_ARCH__ >= 68 && __HEXAGON_ARCH__ < 79 */
+#endif /* __HVX_ARCH__ >= 68 */

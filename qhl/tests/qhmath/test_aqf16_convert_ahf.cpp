@@ -58,12 +58,13 @@ typedef __fp16 hfloat;
 /* -------------------------------------------------------------------------- */
 
 // global test arrays
-static hfloat input[ARR_LEN];
-static qf16_t output[ARR_LEN];
-static hfloat ref[ARR_LEN];
-static qf16_t output_qf[ARR_LEN];
-static hfloat output_back[ARR_LEN];
-static qf16_t temp[ARR_LEN];
+// The qf16 <-> hf conversion kernels require 128-byte aligned buffers.
+static hfloat input[ARR_LEN] __attribute__((aligned(128)));
+static qf16_t output[ARR_LEN] __attribute__((aligned(128)));
+static hfloat ref[ARR_LEN] __attribute__((aligned(128)));
+static qf16_t output_qf[ARR_LEN] __attribute__((aligned(128)));
+static hfloat output_back[ARR_LEN] __attribute__((aligned(128)));
+static qf16_t temp[ARR_LEN] __attribute__((aligned(128)));
 
 // Random input generator (half-float)
 static void fill_random_input(hfloat *arr, size_t len) {
