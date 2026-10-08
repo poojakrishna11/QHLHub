@@ -36,63 +36,51 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #if __HVX_ARCH__ >= 68
 
 #include <stddef.h>
-#include "hvx_internal.h"
+#include "hvx_sf_math.h"
 #include "qhmath.h"
 
 #define MATRIX_INVERSE_SINGULAR_TOL 1e-10f
 
+//row *= scale. The row is not assumed aligned; the tail never reads or writes past count elements.
 static inline void hvx_row_scale_af(float *restrict row, float scale, uint32_t count)
 {
     int32_t stride = VLEN / (int32_t)sizeof(float);
-    HVX_Vector zero_v = Q6_V_vzero();
-    HVX_Vector scale_v = Q6_Vqf32_vadd_VsfVsf(Q6_V_vsplat_R(*(uint32_t *)&scale), zero_v);
+    HVX_Vector scale_v = hvx_sf_splat(scale);
 
     uint32_t k = 0;
     for (; k + (uint32_t)stride <= count; k += (uint32_t)stride)
     {
-        HVX_Vector v = Q6_Vqf32_vadd_VsfVsf(*(const HVX_UVector *)(row + k), zero_v);
-        v = Q6_Vqf32_vmpy_Vqf32Vqf32(v, scale_v);
-        *(HVX_UVector *)(row + k) = Q6_Vsf_equals_Vqf32(v);
+        *(HVX_UVector *)(row + k) = hvx_sf_mul(*(const HVX_UVector *)(row + k), scale_v);
     }
 
     if (k < count)
     {
-        int32_t tail_bytes = (int32_t)(count - k) * (int32_t)sizeof(float);
-        HVX_VectorPred pred = Q6_Q_vsetq_R(tail_bytes);
-
-        HVX_Vector v = Q6_Vqf32_vadd_VsfVsf(*(const HVX_UVector *)(row + k), zero_v);
-        v = Q6_Vqf32_vmpy_Vqf32Vqf32(v, scale_v);
-        Q6_vmem_QRIV(pred, (HVX_Vector *)(row + k), Q6_Vsf_equals_Vqf32(v));
+        uint32_t tail_bytes = (count - k) * (uint32_t)sizeof(float);
+        vstu_variable(row + k, tail_bytes, hvx_sf_mul(hvx_vload_partial(row + k, tail_bytes), scale_v));
     }
 }
 
+// row_dst -= factor * row_src, with the same alignment/tail handling as above.
 static inline void hvx_row_eliminate_af(float *restrict row_dst, const float *restrict row_src,
                                          float factor, uint32_t count)
 {
     int32_t stride = VLEN / (int32_t)sizeof(float);
-    HVX_Vector zero_v = Q6_V_vzero();
-    HVX_Vector factor_v = Q6_Vqf32_vadd_VsfVsf(Q6_V_vsplat_R(*(uint32_t *)&factor), zero_v);
+    HVX_Vector factor_v = hvx_sf_splat(factor);
 
     uint32_t k = 0;
     for (; k + (uint32_t)stride <= count; k += (uint32_t)stride)
     {
-        HVX_Vector d = Q6_Vqf32_vadd_VsfVsf(*(const HVX_UVector *)(row_dst + k), zero_v);
-        HVX_Vector s = Q6_Vqf32_vadd_VsfVsf(*(const HVX_UVector *)(row_src + k), zero_v);
-        HVX_Vector prod = Q6_Vqf32_vmpy_Vqf32Vqf32(s, factor_v);
-        d = Q6_Vqf32_vsub_Vqf32Vqf32(d, prod);
-        *(HVX_UVector *)(row_dst + k) = Q6_Vsf_equals_Vqf32(d);
+        HVX_Vector d = *(const HVX_UVector *)(row_dst + k);
+        HVX_Vector s = *(const HVX_UVector *)(row_src + k);
+        *(HVX_UVector *)(row_dst + k) = hvx_sf_sub(d, hvx_sf_mul(s, factor_v));
     }
 
     if (k < count)
     {
-        int32_t tail_bytes = (int32_t)(count - k) * (int32_t)sizeof(float);
-        HVX_VectorPred pred = Q6_Q_vsetq_R(tail_bytes);
-
-        HVX_Vector d = Q6_Vqf32_vadd_VsfVsf(*(const HVX_UVector *)(row_dst + k), zero_v);
-        HVX_Vector s = Q6_Vqf32_vadd_VsfVsf(*(const HVX_UVector *)(row_src + k), zero_v);
-        HVX_Vector prod = Q6_Vqf32_vmpy_Vqf32Vqf32(s, factor_v);
-        d = Q6_Vqf32_vsub_Vqf32Vqf32(d, prod);
-        Q6_vmem_QRIV(pred, (HVX_Vector *)(row_dst + k), Q6_Vsf_equals_Vqf32(d));
+        uint32_t tail_bytes = (count - k) * (uint32_t)sizeof(float);
+        HVX_Vector d = hvx_vload_partial(row_dst + k, tail_bytes);
+        HVX_Vector s = hvx_vload_partial(row_src + k, tail_bytes);
+        vstu_variable(row_dst + k, tail_bytes, hvx_sf_sub(d, hvx_sf_mul(s, factor_v)));
     }
 }
 

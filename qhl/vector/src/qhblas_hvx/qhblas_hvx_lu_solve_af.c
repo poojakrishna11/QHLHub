@@ -35,7 +35,7 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #if __HVX_ARCH__ >= 68
 
 #include <stddef.h>
-#include "hvx_internal.h"
+#include "hvx_sf_math.h"
 #include "qhmath.h"
 
 #define LU_SOLVE_SINGULAR_TOL 1e-12f
@@ -60,33 +60,28 @@ static inline void hvx_row_swap_af(float *restrict row_a, float *restrict row_b,
     }
 }
 
+/* row_i -= factor * row_k. Neither row is assumed aligned; the tail never
+ * reads or writes past count elements. */
 static inline void hvx_row_saxpy_af(float *restrict row_i, const float *restrict row_k,
                                      float factor, uint32_t count)
 {
     int32_t stride = VLEN / (int32_t)sizeof(float);
-    HVX_Vector zero_v = Q6_V_vzero();
-    HVX_Vector factor_v = Q6_Vqf32_vadd_VsfVsf(Q6_V_vsplat_R(*(uint32_t *)&factor), zero_v);
+    HVX_Vector factor_v = hvx_sf_splat(factor);
 
     uint32_t j = 0;
     for (; j + (uint32_t)stride <= count; j += (uint32_t)stride)
     {
-        HVX_Vector k_v = Q6_Vqf32_vadd_VsfVsf(*(const HVX_UVector *)(row_k + j), zero_v);
-        HVX_Vector i_v = Q6_Vqf32_vadd_VsfVsf(*(const HVX_UVector *)(row_i + j), zero_v);
-        HVX_Vector prod = Q6_Vqf32_vmpy_Vqf32Vqf32(factor_v, k_v);
-        HVX_Vector res = Q6_Vqf32_vsub_Vqf32Vqf32(i_v, prod);
-        *(HVX_UVector *)(row_i + j) = Q6_Vsf_equals_Vqf32(res);
+        HVX_Vector k_v = *(const HVX_UVector *)(row_k + j);
+        HVX_Vector i_v = *(const HVX_UVector *)(row_i + j);
+        *(HVX_UVector *)(row_i + j) = hvx_sf_sub(i_v, hvx_sf_mul(factor_v, k_v));
     }
 
     if (j < count)
     {
-        int32_t tail_bytes = (int32_t)(count - j) * (int32_t)sizeof(float);
-        HVX_VectorPred pred = Q6_Q_vsetq_R(tail_bytes);
-
-        HVX_Vector k_v = Q6_Vqf32_vadd_VsfVsf(*(const HVX_UVector *)(row_k + j), zero_v);
-        HVX_Vector i_v = Q6_Vqf32_vadd_VsfVsf(*(const HVX_UVector *)(row_i + j), zero_v);
-        HVX_Vector prod = Q6_Vqf32_vmpy_Vqf32Vqf32(factor_v, k_v);
-        HVX_Vector res = Q6_Vqf32_vsub_Vqf32Vqf32(i_v, prod);
-        Q6_vmem_QRIV(pred, (HVX_Vector *)(row_i + j), Q6_Vsf_equals_Vqf32(res));
+        uint32_t tail_bytes = (count - j) * (uint32_t)sizeof(float);
+        HVX_Vector k_v = hvx_vload_partial(row_k + j, tail_bytes);
+        HVX_Vector i_v = hvx_vload_partial(row_i + j, tail_bytes);
+        vstu_variable(row_i + j, tail_bytes, hvx_sf_sub(i_v, hvx_sf_mul(factor_v, k_v)));
     }
 }
 
