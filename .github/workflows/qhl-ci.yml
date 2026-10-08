@@ -84,7 +84,7 @@ jobs:
           cd $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/libs/qhl/scripts
           for lib in $(echo "$LIBS" | jq -r '.[]'); do
             echo "Running scalar test: $lib"
-            python run_tests.py --arch v81 --sim --test "$lib"
+            python run_tests.py --arch v85 --sim --test "$lib"
           done
 
       - name: Space after scalar tests
@@ -104,7 +104,7 @@ jobs:
           cd $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/libs/qhl/scripts
           for lib in $(echo "$LIBS" | jq -r '.[] | select(. != "qhdsp/error_correction")'); do
             echo "Running hvx test: $lib"
-            python run_tests.py --arch v81 --sim --hvx --test "$lib"
+            python run_tests.py --arch v85 --sim --hvx --test "$lib"
           done
 
       - name: Upload all log outputs
