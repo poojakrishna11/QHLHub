@@ -345,11 +345,12 @@ def run_single_test(test_name, test_type, is_benchmark=None):
     else:
         command_string = f'export DSP_LIBRARY_PATH={HLOS_DST}/lib/rfsa/dsp/sdk; {rmoh_device_path} {DSP_DOMAIN} {lib_name} unsigned_pd={UNSIGNED_PD}'
     try:
-        process = subprocess.run(['adb', 'shell', command_string], check=True, capture_output=True)
-        output = process.stdout
-        #print(output, end='')
+        result = subprocess.run(['adb', 'shell', command_string], capture_output=True, check=True, text=True)
+        output = result.stdout
+        print(output, end='')
+        print(f'Report logs at - {REPORT_DSP}')
         with open(REPORT_DSP, "a") as f:
-            f.write(str(output))
+            f.write(output)
     except subprocess.CalledProcessError as e:
         print(f"Error: {e}")
         return 1
