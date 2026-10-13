@@ -384,6 +384,11 @@ def run_single_test_on_simulator(test_name, test_type, is_benchmark=None):
         test_name += ".so"    
 
     RUN_MAIN_HEXAGON = ( f"{HEXAGON_SDK_ROOT}/libs/run_main_on_hexagon/ship/" f"hexagon_{TOOLS_VERSION}_{Q6VERSION}/run_main_on_hexagon_sim" )
+    
+    # Normalize paths on Windows because the simulator rejects mixed '/' and '\' separators.
+    if os.name == 'nt':
+        test_type = test_type.replace("/", "\\")
+        
     dir_path = os.path.join(SCALAR_TESTS_LOCATION, 'output', Q6VERSION, 'sim', test_type)
     test_path = os.path.join(dir_path, test_name)
     
