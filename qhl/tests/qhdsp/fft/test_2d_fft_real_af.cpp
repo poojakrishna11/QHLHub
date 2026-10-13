@@ -47,10 +47,23 @@ static void init(uint32_t n_points, uint32_t log2N)
     ASSERT_TRUE(fft_output_buff && input_data_aligned && ifft_output_buff && ref_data) 
         << "Memory alloc failed";
 
+#ifndef SIM_RUN
     const char *input_file_path =
-        "../../tests/qhdsp/fft/test_data/2D_FFT_inputs/fft2D_float_real_test_data_HVX_in256x256.dat";
+        "/vendor/qhl_hvx/qhdsp_hvx/fft/test_data/2D_FFT_inputs/fft2D_float_real_test_data_HVX_in256x256.dat";
+#else
+	const char *input_file_path =
+        "./../tests/qhdsp/fft/test_data/2D_FFT_inputs/fft2D_float_real_test_data_HVX_in256x256.dat";
+#endif		
+		
+
+
+#ifndef SIM_RUN
+    const char *ref_file_path =
+        "/vendor/qhl_hvx/qhdsp_hvx/fft/test_data/2D_FFT_refs/fft2D_float_real_test_data_HVX_out256x256_REF.dat";
+#else		
     const char *ref_file_path =
         "../../tests/qhdsp/fft/test_data/2D_FFT_refs/fft2D_float_real_test_data_HVX_out256x256_REF.dat";
+#endif
 
     FILE *fp_in = fopen(input_file_path, "rb");
     ASSERT_TRUE(fp_in != nullptr);
