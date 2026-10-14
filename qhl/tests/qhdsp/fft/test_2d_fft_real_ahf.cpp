@@ -77,8 +77,16 @@ static __fp16 recip_scale_factors[] = {
 static void init(uint32_t N, uint32_t log2N)
 {
     FILE *fp_in = fopen(input_file_path, "rb");
+	if (!fp_in) 
+	{
+        fp_in = fopen("/usr/qhl_hvx/qhdsp_hvx/fft/test_data/2D_FFT_inputs/fft2D_float_real_test_data_HVX_in256x256.dat", "rb"); //For LE targets
+    }		
     ASSERT_TRUE(fp_in);
     FILE *fp_ref = fopen(ref_file_path, "rb");
+	if (!fp_ref) 
+	{
+        fp_ref = fopen("/usr/qhl_hvx/qhdsp_hvx/fft/test_data/2D_FFT_refs/fft2D_float_real_test_data_HVX_out256x256_REF.dat", "rb"); //For LE targets
+    }		
     ASSERT_TRUE(fp_ref);
 
     __fp16 *pin = input_data_aligned;
@@ -156,6 +164,10 @@ TEST(HalfFloat2DFFT_HVX, Accuracy)
 
     // Reload original float input for SNR
     FILE *fp_in = fopen(input_file_path, "rb");
+	if (!fp_in) 
+	{
+        fp_in = fopen("/usr/qhl_hvx/qhdsp_hvx/fft/test_data/2D_FFT_inputs/fft2D_float_real_test_data_HVX_in256x256.dat", "rb"); //For LE targets
+    }	
     ASSERT_TRUE(fp_in);
     float *orig = (float*) input_data_aligned;
     for (uint32_t i = 0; i < N; i++)

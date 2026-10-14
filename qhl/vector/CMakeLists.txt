@@ -77,7 +77,7 @@ if(${HEXAGON_ARCH} STRGREATER_EQUAL v79)
                 set_source_files_properties(${file} PROPERTIES COMPILE_FLAGS "-mllvm -hexagon-qfloat-mode=lossy")
             endif()
             # Work around for a v79+ software pipeliner issue that causes incorrect results.
-            if(file MATCHES ".*/(qhmath_hvx_(sqrt|inv)_aqf32|qhblas_hvx_(qf32_vector_dot|forward_substitution|back_substitution)_aqf32)\\.c$")
+            if(file MATCHES ".*/(qhmath_hvx_(sqrt|inv)_aqf32|qhblas_hvx_(qf32_vector_dot|forward_substitution|back_substitution|matrix_sym_rank_k_update)_aqf32)\\.c$")
                 set_source_files_properties(${file} PROPERTIES COMPILE_FLAGS "-mllvm -enable-pipeliner=false")
             endif()
             # Preserve the original qf16 value by disabling lossy qfloat conversion.
