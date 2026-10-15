@@ -212,7 +212,7 @@ def _strip_hvx(lib):
 def build_lib(lib, sim_only=False, dsp_only=False):
     # Build only the given library's test/benchmark executables
     _build_static_libs()
-    cmd = ['make', 'RUN_ON_HVX=1', 'compile', f'SRC_FF={lib}', f'V={Q6VERSION}']
+    cmd = ['make', 'RUN_ON_HVX=1', 'compile', f'SRC_FF={_strip_hvx(lib)}', f'V={Q6VERSION}']
     if sim_only:
         cmd.append('BUILD_MODE=sim')
     elif dsp_only:
@@ -243,7 +243,8 @@ def build_single(lib, so_stem, sim_only=False, dsp_only=False):
 
 def check_libs(lib):
     LIBS = ['qhmath', 'qhblas', 'qhcomplex', 'qhdsp/lms', 'qhdsp/filters', 'qhdsp/image_processing', 'qhdsp/fft', 'qhdsp/decimation', 'qhdsp/interpolation', 'qhdsp/sparse_convolution', 'qhdsp/error_correction']
-    return lib in LIBS
+    # Accept both source names ('qhdsp/filters') and HVX output names ('qhdsp_hvx/filters').
+    return _strip_hvx(lib) in LIBS
 
 
 def run_all(is_benchmark=None):
@@ -269,6 +270,8 @@ def run_sub_lib(sub_lib, is_benchmark=None, sim_test=None):
     for lib in ensure_list(sub_lib):
         lib_parts = lib.split('/')
         if not lib_parts[0].endswith("_hvx"): lib_parts[0] = lib_parts[0] + "_hvx"
+        # Binaries live under the _hvx output dir, so pass that name down to the runners.
+        lib = '/'.join(lib_parts)
         dir_path = os.path.join(VECTOR_TESTS_LOCATION, "output", Q6VERSION, target_type, *lib_parts)
         if not os.path.isdir(dir_path):
             print(f"The {lib} library doesnt exist")

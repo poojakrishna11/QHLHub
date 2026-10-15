@@ -93,15 +93,15 @@ void init(uint32_t n_points, uint32_t log2N)
 
 #ifndef SIM_RUN
     fp_in = fopen("/vendor/qhl_hvx/qhdsp_hvx/fft/test_data/2D_FFT_inputs/fft2D_float_real_test_data_HVX_in256x256.dat", "rb");
-	if (!fp_in) 
-	{
-        fp_in = fopen("/usr/qhl_hvx/qhdsp_hvx/fft/test_data/2D_FFT_inputs/fft2D_float_real_test_data_HVX_in256x256.dat", "rb"); //For LE targets
-    }	
-#else
-	fp_in = fopen("../../tests/qhdsp/fft/test_data/2D_FFT_inputs/fft2D_float_real_test_data_HVX_in256x256.dat", "rb");
-#endif
-
     if (!fp_in) {
+        fp_in = fopen("/usr/qhl_hvx/qhdsp_hvx/fft/test_data/2D_FFT_inputs/fft2D_float_real_test_data_HVX_in256x256.dat", "rb");
+    }
+#else
+    fp_in = fopen("../../tests/qhdsp/fft/test_data/2D_FFT_inputs/fft2D_float_real_test_data_HVX_in256x256.dat", "rb");
+#endif
+    if (!fp_in)
+    {
+
         printf("Input file doesn't exist!\n");
         exit(-1);
     }
