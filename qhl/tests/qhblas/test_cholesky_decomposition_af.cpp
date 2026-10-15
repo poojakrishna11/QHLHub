@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <cstring>
 #include <cmath>
-#include "qhmath.h"
+#include "qhmath.h" 
 
 #if RUN_ON_HVX == 1
 #include "qhblas_hvx.h"

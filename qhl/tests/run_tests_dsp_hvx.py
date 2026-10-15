@@ -360,7 +360,7 @@ def run_single_test(test_name, test_type, is_benchmark):
     if(is_benchmark):
         test_name_without_extension = test_name.replace('.so', '')
         num_of_threads = os.environ.get('QHL_WP_NUM_THREADS', '1')
-        if ((test_name_without_extension in non_multithreaded_benchmarks and int(num_of_threads) > 1) or (test_type.startswith(('qhdsp/', 'qhdsp_hvx/'))) or (test_type.startswith(('qhcomplex/', 'qhcomplex_hvx/')) and test_name_without_extension not in ['bench_cexp_acf_qhl', 'bench_clog_acf_qhl','bench_conj_acf_qhl', 'bench_csin_acf_qhl', 'bench_ctan_acf_qhl']) ):
+        if ((int(num_of_threads) > 1) and ((test_name_without_extension in non_multithreaded_benchmarks) or (test_type.startswith(('qhdsp/', 'qhdsp_hvx/'))) or (test_type.startswith(('qhcomplex/', 'qhcomplex_hvx/')) and test_name_without_extension not in ['bench_cexp_acf_qhl', 'bench_clog_acf_qhl','bench_conj_acf_qhl', 'bench_csin_acf_qhl', 'bench_ctan_acf_qhl'])) ):
             print("Multithreading not supported for this benchmark kernel")
             return 0
 
