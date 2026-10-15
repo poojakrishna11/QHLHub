@@ -14,7 +14,9 @@
 #endif
 
 #define VEC_LEN           10
-#define VEC_MAX_ARR_LEN  1024
+#undef VEC_MAX_ARR_LEN
+
+#define VEC_MAX_ARR_LEN  100000
 
 #if (RUN_ON_HVX == 1)
 static range_float_t ranges0[] =
