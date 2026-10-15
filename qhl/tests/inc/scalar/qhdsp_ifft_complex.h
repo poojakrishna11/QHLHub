@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-    qhdsp_ifft_complex.h
-
-@brief
-    Header file for complex 2^N IFFT routines.
-
-Copyright (c) 2019 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef _QHDSP_IFFT_COMPLEX_H
 #define _QHDSP_IFFT_COMPLEX_H

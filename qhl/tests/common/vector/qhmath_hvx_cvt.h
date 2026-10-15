@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-    qhmath_hvx_cvt.h
-
-@brief
-    Header file of QHMATH_HVX_CONVERT function.
-
-Copyright (c) 2020 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef _QHMATH_HVX_CONVERT_H
 #define _QHMATH_HVX_CONVERT_H

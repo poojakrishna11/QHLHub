@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-    qhcomplex_test.h
-
-@brief
-    Macros and datatypes used in QHCOMPLEX tests.
-
-Copyright (c) 2019 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef _QHCOMPLEX_TEST_H
 #define _QHCOMPLEX_TEST_H

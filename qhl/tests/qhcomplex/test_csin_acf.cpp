@@ -1,14 +1,7 @@
-/**=============================================================================
-@file
-    test_csin_acf.cpp
-
-@brief
-    Accuracy test for qhcomplex_hvx_csin_acf (vector) and
-                qhcomplex_csin_acf (scalar) function
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #include <gtest/gtest.h>
 #include <cmath>

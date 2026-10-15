@@ -1,24 +1,8 @@
-/**=============================================================================
-@file
-    qhdsp_hvx_conv1d_af.c
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
-@brief
-    Performs 1D convolution of a real float input signal with a real float
-    kernel (no kernel flip, plain sliding-window dot product).
-
-    Function prototype
-        int32_t qhdsp_hvx_conv1d_af(const float *restrict input,
-                                    const float *restrict kernel,
-                                    float *restrict output,
-                                    uint32_t n,
-                                    uint32_t ksize)
-
-    output[i] = sum(input[i+k] * kernel[k]) for k=0..ksize-1, i=0..n-1.
-    Input array must contain at least n + ksize - 1 valid elements.
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
 #if __HVX_ARCH__ >= 68
 
 #include "hvx_internal.h"

@@ -1,36 +1,7 @@
-/**=============================================================================
-@file
-    qhblas_hvx_lu_solve_af.c
-
-@brief
-    HVX function that solves the linear system Ax = b for a 32-bit float
-    square input matrix A and right-hand-side vector b, via partial-pivot
-    LU decomposition followed by forward/backward substitution, storing the
-    solution in the 32-bit float output vector x.
-
-    Function prototype
-        int32_t qhblas_hvx_lu_solve_af(float *restrict input_matrix,
-                                         float *restrict input_vector,
-                                         float *restrict output_vector,
-                                         float *restrict lu_scratch,
-                                         int32_t *restrict piv_scratch,
-                                         uint32_t n);
-
-    lu_scratch must point to a caller-allocated, VLEN-byte aligned buffer of
-    n * n floats, used as the in-place LU decomposition workspace (a copy of
-    input_matrix, since input_matrix itself is left unmodified). piv_scratch
-    must point to a caller-allocated buffer of n int32_t values, used as the
-    row-pivot permutation vector.
-
-    Reference C code
-
-        LU-decompose A (with partial pivoting) into piv, L, U (packed into A)
-        solve Ly = Pb for y                 (forward substitution)
-        solve Ux = y for x                  (backward substitution)
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #if __HVX_ARCH__ >= 68
 

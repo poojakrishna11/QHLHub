@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-    qhmath_hvx.h
-
-@brief
-    Header file of QHMATH_HVX library.
-
-Copyright (c) 2020 - 2021 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef _QHMATH_HVX_H
 #define _QHMATH_HVX_H
@@ -1560,4 +1554,3 @@ int32_t  qhmath_hvx_ahf_convert_soft_asf (float * x, __fp16 * y, uint32_t n);
 #endif
 
 #endif /* _QHMATH_HVX_H */
-

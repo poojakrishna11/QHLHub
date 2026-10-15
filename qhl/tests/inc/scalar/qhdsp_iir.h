@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-   qhdsp_iir.h
-
-@brief
-   Header file for C implementation of IIR routines.
-
-Copyright (c) 2019 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef _QHDSP_IIR_H
 #define _QHDSP_IIR_H

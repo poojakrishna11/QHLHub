@@ -1,37 +1,7 @@
-/**=============================================================================
-@file
-    qhblas_hvx_matrix_inverse_nxn_af.c
-
-@brief
-    HVX function that calculates the inverse of a 32-bit float NxN input
-    matrix via Gauss-Jordan elimination on an augmented [A|I] matrix, and
-    stores the result in the 32-bit float output matrix.
-
-    Function prototype
-        int32_t qhblas_hvx_matrix_inverse_nxn_af(float *restrict input_matrix,
-                                                   float *restrict output_matrix,
-                                                   float *restrict scratch,
-                                                   uint32_t n);
-
-    scratch must point to a caller-allocated, VLEN-byte aligned buffer of
-    n * (2 * n) floats, used as the augmented [A|I] Gauss-Jordan workspace.
-
-    Reference C code
-
-        augment [A|I] into a n x 2n matrix
-        for (p = 0; p < n; p++)
-        {
-            partial-pivot search column p, swap rows
-            scale pivot row by 1/aug[p][p]
-            for (r = 0; r < n; r++)
-                if (r != p)
-                    aug[r] -= aug[r][p] * aug[p]
-        }
-        output_matrix = right half of aug
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #if __HVX_ARCH__ >= 68
 

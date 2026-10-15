@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-   qhdsp_fft_internal.h
-
-@brief
-   Header file for common routines used internally in C implementations of FFT.
-
-Copyright (c) 2019 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef _QHML_FFT_INTERNAL_H
 #define _QHML_FFT_INTERNAL_H

@@ -1,13 +1,8 @@
-/**=============================================================================
-@file
-    test_2d_fft_real_ahf.cpp
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
-@brief
-    Accuracy test for qhdsp_hvx_r2dfft_ahf/qhdsp_hvx_r2difft_ahf (vector) function
-
-Copyright (c) 2021 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
 #include <iostream>
 #include <gtest/gtest.h>
 #include <cstdio>

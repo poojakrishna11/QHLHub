@@ -1,3 +1,8 @@
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
+
 /**=============================================================================
  * @file    qhl_woker_pool_frame.h
  * @brief   Benchmarking framework for QHL kernels on multiple worker threads.
@@ -829,5 +834,4 @@ do {                                                                   \
 #endif
 
 #endif /* QHL_WORKER_POOL_FRAMEWORK_H */
-
 

@@ -1,13 +1,8 @@
-/**=============================================================================
-@file
-    test_b_vector_self_min_ab.c
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
-@brief
-    Accuracy test for qhblas_hvx_b_vector_self_min_ab (vector) function
-
-Copyright (c) 2020 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
 #include <gtest/gtest.h>
 #include <cstdint>
 #include <cstdlib>
@@ -88,4 +83,3 @@ int main(int argc, char **argv)
     return 0;
 #endif
 }
-

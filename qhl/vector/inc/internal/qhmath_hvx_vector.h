@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-    qhmath_hvx_vector.h
-
-@brief
-    Header file for HVX QHMATH vector -> vector routines.
-
-Copyright (c) 2020-2021 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #if __HVX_ARCH__ >= 79
     #include "xqf/qhmath_hvx_vector.h"

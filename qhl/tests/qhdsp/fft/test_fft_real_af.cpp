@@ -1,14 +1,8 @@
-/**=============================================================================
-@file
-    test_fft_real_af.cpp
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
-@brief
-    Accuracy test for qhdsp_hvx_r1dfft_ahf(vector) and 
-    qhdsp_r1dfft_ahf (scalar) function
-
-Copyright (c) 2021 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
 #include <gtest/gtest.h>
 #include <cstdlib>
 #include <stdint.h>

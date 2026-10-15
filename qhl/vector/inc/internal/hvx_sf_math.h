@@ -1,28 +1,7 @@
-/**=============================================================================
-@file
-    hvx_sf_math.h
-
-@brief
-    Internal HVX helpers on vectors of IEEE 32-bit float (sf) values that are
-    not provided by qhmath_hvx_vector.h:
-
-      - sf arithmetic wrappers that convert every qf32 result back to sf,
-        so intermediate values are always valid sf on every architecture
-      - reciprocal / division
-      - atan2, built on qhmath_hvx_atan_vf_finite_range
-      - sinh/cosh, built on qhmath_hvx_exp_vf (the qhmath sinh/cosh_vf
-        polynomials are only accurate to a few percent)
-      - tail-safe partial loads and a loop driver for interleaved complex arrays
-
-    Transcendental functions (sin, cos, exp, log, sqrt, atan) come from
-    qhmath_hvx_vector.h, which selects the xqf variant on __HVX_ARCH__ >= 79.
-
-    Inputs are expected to be finite. Only intrinsics available on
-    __HVX_ARCH__ >= 68 are used.
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef _HVX_SF_MATH_H
 #define _HVX_SF_MATH_H

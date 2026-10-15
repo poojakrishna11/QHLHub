@@ -1,13 +1,8 @@
-/**=============================================================================
-@file
-    test_vector_sub_af.c
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
-@brief
-    Accuracy test for qhblas_hvx_vector_sub_af (vector) / qhblas_vector_sub_af (scalar) function
-
-Copyright (c) 2020 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
 #include <gtest/gtest.h>
 #include <cstdlib>
 #include <cstdint>
@@ -108,4 +103,3 @@ int main(int argc, char **argv)
     return RUN_ALL_TESTS();
 #endif
 }
-

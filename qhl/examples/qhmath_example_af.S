@@ -1,21 +1,7 @@
-/**=============================================================================
-@file
-    kernel_asm.S
-
-@brief
-    Template for a Hexagon assembly implementation of a new qhmath function.
-    Assembly is used when the C compiler cannot produce optimal code — e.g.,
-    for functions that exploit Hexagon-specific instructions or VLIW packets.
-
-    Function prototype:
-    float qhmath_example_f(float x);
-
-    Reference C code:
-    return x * x;  // example: square of a float (sfmpy r0, r0)
-
-Copyright (c) Qualcomm Technologies, Inc.
-All Rights Reserved. Confidential and Proprietary - Qualcomm Technologies, Inc.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
     // -----------------------------------------------------------------------
     // STEP 1: Alignment directives.

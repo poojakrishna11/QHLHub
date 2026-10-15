@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-   qhdsp_test_common.c
-
-@brief
-   Common routines used internally in QHDSP testing.
-
-Copyright (c) 2019 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #include "qhdsp_test_common.h"
 
@@ -153,4 +147,3 @@ double calculate_SNR_sf(const float complex* REF, const float complex* DUT, int 
   //printf("SNR [accuracy]:\t\t%.2f dB\n", snr);
   return snr;
 }
-

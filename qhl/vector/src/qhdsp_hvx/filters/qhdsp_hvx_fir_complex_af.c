@@ -1,28 +1,8 @@
-/**=============================================================================
-@file
-    qhdsp_hvx_fir_complex_af.c
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
-@brief
-    Computes block FIR filtering of a complex float signal against a set
-    of complex float taps.
-
-    Function prototype
-        int32_t qhdsp_hvx_fir_complex_af(const float *restrict input_re,
-                                         const float *restrict input_im,
-                                         const float *restrict taps_re,
-                                         const float *restrict taps_im,
-                                         float *restrict output_re,
-                                         float *restrict output_im,
-                                         uint32_t n,
-                                         uint32_t num_taps)
-
-    output[i] = sum(input[i+tap] * taps[tap]) for tap=0..num_taps-1, using
-    complex multiplication (ac-bd) + (ad+bc)i.
-    input_re/input_im must contain at least (n+num_taps-1) valid elements.
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
 #if __HVX_ARCH__ >= 68
 
 #include "hvx_internal.h"

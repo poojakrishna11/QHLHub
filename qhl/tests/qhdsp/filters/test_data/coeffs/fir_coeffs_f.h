@@ -1,3 +1,8 @@
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
+
 #ifndef _FIR_COEFFS_F_H
 #define _FIR_COEFFS_F_H
 

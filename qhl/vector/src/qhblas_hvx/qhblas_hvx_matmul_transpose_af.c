@@ -1,33 +1,7 @@
-/**=============================================================================
-@file
-    qhblas_hvx_matmul_transpose_af.c
-
-@brief
-    HVX function that calculates product of a 32-bit float input matrix and
-    the transpose of a second 32-bit float input matrix (C = A * B^T) and
-    stores the result in the 32-bit float output matrix.
-
-    Function prototype
-        int32_t qhblas_hvx_matmul_transpose_af(float *input_matrix1,
-                                               float *input_matrix2,
-                                               float *output,
-                                               uint32_t m,
-                                               uint32_t n,
-                                               uint32_t p);
-
-    Reference C code
-
-        for (i = 0; i < m; i++)
-            for (j = 0; j < p; j++)
-            {
-                output[i*p+j] = 0;
-                for (k = 0; k < n; k++)
-                    output[i*p+j] += input_matrix1[i*n+k] * input_matrix2[j*n+k];
-            }
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #if __HVX_ARCH__ >= 68
 
