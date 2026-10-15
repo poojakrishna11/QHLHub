@@ -20,7 +20,7 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #include <stdlib.h>
 #include "qhl_common.h"
 #include "qhl_woker_pool_frame.h"
-#include "qhmath.h"
+#include "qhmath.h" 
 #if (RUN_ON_HVX == 1)
     #include "qhblas_hvx.h"
 #endif
