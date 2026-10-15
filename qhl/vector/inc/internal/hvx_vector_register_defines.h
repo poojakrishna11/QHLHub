@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-   hvx_vector_register_defines.h
-
-@brief
-   Header file for vector register defines.
-
-Copyright (c) 2020 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef _HVX_VECTOR_REGISTER_DEFINES_H
 #define _HVX_VECTOR_REGISTER_DEFINES_H

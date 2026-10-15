@@ -1,45 +1,8 @@
-/**=============================================================================
-@file
-    qhdsp_hvx_polyphase_fir_interp_af.c
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
-@brief
-    Polyphase FIR interpolator for real float input, plus a companion
-    phase-grouped-to-interleaved reorder helper, both HVX vectorized.
-
-    Function prototypes
-        int32_t qhdsp_hvx_polyphase_fir_interp_af(const float *restrict input,
-                                                   float *restrict output,
-                                                   const float *restrict coeffs,
-                                                   uint32_t input_len,
-                                                   uint32_t L,
-                                                   uint32_t N)
-
-        int32_t qhdsp_hvx_polyphase_interleave_af(const float *restrict phase_grouped,
-                                                   float *restrict interleaved,
-                                                   uint32_t length,
-                                                   uint32_t L)
-
-    qhdsp_hvx_polyphase_fir_interp_af: output_len = input_len * L.
-    taps_per_phase = N / L. For output index n: phase = n % L,
-    in_offset = n / L, phase_coeffs = coeffs + phase*taps_per_phase.
-        output[n] = sum_{k=0}^{taps_per_phase-1} input[in_offset+k] * phase_coeffs[k]
-                     (skipping terms where in_offset+k >= input_len)
-    Each output's dot product is computed with genuine HVX qf32 vector
-    multiply-accumulate over up to 32 taps at a time, followed by a tree
-    reduction to a scalar. The per-tap input window is contiguous (stride 1),
-    but is still gathered through a bounds-checked scalar loop into an
-    aligned buffer before the vector MAC, since input has no guaranteed
-    padding past input_len and an unmasked unaligned vector load could read
-    out of bounds near the end of the buffer.
-
-    qhdsp_hvx_polyphase_interleave_af: reorders a phase-grouped buffer into
-    standard sample order. For the identity ordering used by this port's
-    qhdsp_hvx_polyphase_fir_interp_af (whose output is already in standard
-    interleaved order), this degenerates to an HVX-vectorized copy.
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
 #if __HVX_ARCH__ >= 68
 
 #include "hvx_sf_math.h"

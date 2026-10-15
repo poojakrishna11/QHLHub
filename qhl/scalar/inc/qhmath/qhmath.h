@@ -1,13 +1,7 @@
-﻿/**=============================================================================
-@file
-    qhmath.h
-
-@brief
-    Header file of QHMATH library.
-
-Copyright (c) 2019 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+﻿/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef _QHMATH_H
 #define _QHMATH_H

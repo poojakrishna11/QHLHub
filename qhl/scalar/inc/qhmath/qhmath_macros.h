@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-    qhmath_macros.h
-
-@brief
-    Internal macros used in QHMATH implementation.
-
-Copyright (c) 2019 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #define __GET_NTH(_1,_2,N,...) N
 

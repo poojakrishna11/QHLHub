@@ -1,13 +1,8 @@
-/**=============================================================================
-@file
-    test_matrix_inverse3x3_af.c
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
-@brief
-    Accuracy test for __qhblas_matrix_inverse3x3_af (scalar) function
-
-Copyright (c) 2019 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
 #include <gtest/gtest.h>
 #include <cstdint>
 #include <cstdlib>
@@ -88,4 +83,3 @@ int main(int argc, char **argv)
     return RUN_ALL_TESTS();
 #endif
 }
-

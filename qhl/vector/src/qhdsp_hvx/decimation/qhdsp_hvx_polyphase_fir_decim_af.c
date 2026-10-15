@@ -1,36 +1,8 @@
-/**=============================================================================
-@file
-    qhdsp_hvx_polyphase_fir_decim_af.c
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
-@brief
-    Polyphase FIR decimator for real float input, HVX vectorized across
-    polyphase branch taps with a tree-reduction horizontal sum.
-
-    Function prototype
-        int32_t qhdsp_hvx_polyphase_fir_decim_af(const float *restrict input,
-                                                  float *restrict output,
-                                                  const float *restrict coeffs,
-                                                  uint32_t input_len,
-                                                  uint32_t M,
-                                                  uint32_t P,
-                                                  uint32_t N)
-
-    output_len = input_len / M.
-    output[out_idx] = sum_{p=0}^{P-1} sum_{n=0}^{N-1}
-                           input[out_idx*M + p + n*M] * coeffs[p*N + n]
-                       (skipping terms where the input index is out of range)
-
-    For each output sample, and for each polyphase branch, the N taps are
-    gathered (strided by M) into an aligned buffer and multiply-accumulated
-    against the branch coefficients using HVX qf32 vector arithmetic; the
-    per-vector partial sum is then horizontally reduced via a tree of
-    rotate+add steps. The strided gather is inherently scalar (stride M is
-    not expressible as a vector load), but all of the actual multiply and
-    add arithmetic runs on HVX vectors.
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
 #if __HVX_ARCH__ >= 68
 
 #include "hvx_internal.h"

@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-   qhl_types.h
-
-@brief
-   Header file for custom typedefs used in QHL libraries.
-
-Copyright (c) 2020 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef _QHL_TYPES_H
 #define _QHL_TYPES_H

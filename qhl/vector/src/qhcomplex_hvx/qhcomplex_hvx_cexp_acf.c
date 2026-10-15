@@ -1,23 +1,7 @@
-/**=============================================================================
-@file
-    qhcomplex_hvx_cexp_acf.c
-
-@brief
-    HVX function that computes the complex base-e exponential over the
-    elements of an input array of float complex values.
-
-    Function prototype
-        int32_t qhcomplex_hvx_cexp_acf(float complex *restrict input,
-                                        float complex *restrict output,
-                                        uint32_t size)
-
-    Reference C code
-
-       See qhcomplex_cexp_f.S
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #if __HVX_ARCH__ >= 68
 

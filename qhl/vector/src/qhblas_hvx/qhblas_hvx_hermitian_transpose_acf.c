@@ -1,26 +1,7 @@
-/**=============================================================================
-@file
-    qhblas_hvx_hermitian_transpose_acf.c
-
-@brief
-    HVX function that calculates the conjugate (Hermitian) transpose of a
-    complex input matrix and stores the result in the complex output matrix.
-
-    Function prototype
-        int32_t qhblas_hvx_hermitian_transpose_acf(float complex *restrict input,
-                                                      float complex *restrict output,
-                                                      uint32_t m,
-                                                      uint32_t n);
-
-    Reference C code
-
-        for (i = 0; i < m; i++)
-            for (j = 0; j < n; j++)
-                output[j*m+i] = conjf(input[i*n+j]);
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #if __HVX_ARCH__ >= 68
 

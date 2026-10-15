@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-   qhdsp_fir.h
-
-@brief
-   Header file for C implementation of FIR routines.
-
-Copyright (c) 2019 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef _QHDSP_FIR_H
 #define _QHDSP_FIR_H

@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-   qhdsp_hvx_float_fft_internal.h
-
-@brief
-   Header file for common routines used internally in HVX implementations of float FFT.
-
-Copyright (c) 2020 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef _QHDSP_HVX_FLOAT_FFT_INTERNAL_H
 #define _QHDSP_HVX_FLOAT_FFT_INTERNAL_H

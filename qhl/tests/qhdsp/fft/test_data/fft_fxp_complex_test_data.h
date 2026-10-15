@@ -1,3 +1,8 @@
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
+
 #ifndef FFT_FXP_COMPLEX_TEST_DATA_H
 #define FFT_FXP_COMPLEX_TEST_DATA_H
 

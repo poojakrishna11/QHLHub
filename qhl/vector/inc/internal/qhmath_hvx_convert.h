@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-    qhmath_hvx_convert.h
-
-@brief
-    Header file for HVX routines.
-
-Copyright (c) 2020 - 2021 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef __QHMATH_HVX_CONVERT__
 #define __QHMATH_HVX_CONVERT__
@@ -759,4 +753,3 @@ static HVX_INLINE_ALWAYS HVX_Vector qhmath_hvx_vqf16_convert_vuw(HVX_VectorPair 
 #endif
 
 #endif /* __QHMATH_HVX_CONVERT__  */
-

@@ -1,3 +1,6 @@
+# Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
 import os
 import subprocess
 import sys
@@ -436,4 +439,3 @@ def run_single_test_on_simulator(test_name, test_type, is_benchmark=None):
     else:
         print(f" ----- {test_name}  ----- PASSED")
     return 0
-

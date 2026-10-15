@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-    hvx_internal.h
-
-@brief
-    Header file for HVX routines.
-
-Copyright (c) 2020-2021 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef _HVX_INTERNAL_H
 #define _HVX_INTERNAL_H
@@ -758,4 +752,3 @@ static inline HVX_Vector vqf16_from_int(HVX_Vector src)
 }
 
 #endif /* _HVX_INTERNAL_H */
-

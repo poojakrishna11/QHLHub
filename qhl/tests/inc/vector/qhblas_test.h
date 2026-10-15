@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-    qhblas_test.h
-
-@brief
-    Macros and datatypes used in QHBLAS tests.
-
-Copyright (c) 2020 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef _QHBLAS_TEST_H
 #define _QHBLAS_TEST_H

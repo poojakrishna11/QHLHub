@@ -1,13 +1,8 @@
-/**=============================================================================
-@file
-   qhdsp_fft_complex.c
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
-@brief
-   C implementation of complex 2^N FFT routines.
-
-Copyright (c) 2019 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
 #if __hexagon__
 #include <hexagon_protos.h>     // intrinsics
 #include "qhcomplex.h"

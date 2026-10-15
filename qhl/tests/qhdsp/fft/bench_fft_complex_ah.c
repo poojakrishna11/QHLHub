@@ -1,3 +1,8 @@
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
+
 #if RUN_ON_HVX == 1
 /**=============================================================================
 Benchmark for FXP COMPLEX 1D FFT - macro-free, reports CPC/CPM/USPC/USPM

@@ -1,39 +1,7 @@
-/**=============================================================================
-@file
-    qhblas_hvx_matrix_rdiv_af.c
-
-@brief
-    HVX function that solves xB = A for x (right matrix division) of two
-    32-bit float input matrices, computed as x = A * B^-1 via partial-pivot
-    LU decomposition of B followed by n forward/backward substitutions, and
-    stores the result in the 32-bit float output matrix.
-
-    Function prototype
-        int32_t qhblas_hvx_matrix_rdiv_af(float *restrict input_matrix_a,
-                                            float *restrict input_matrix_b,
-                                            float *restrict output_matrix,
-                                            float *restrict scratch,
-                                            int32_t *restrict piv_scratch,
-                                            uint32_t m,
-                                            uint32_t n);
-
-    scratch must point to a caller-allocated, VLEN-byte aligned buffer of
-    2*n*n + 4*n floats, used as workspace (LU copy of B, B^-1, and four
-    length-n working vectors). piv_scratch must point to a caller-allocated
-    buffer of n int32_t values, used as the row-pivot permutation vector.
-
-    Reference C code
-
-        LU-decompose B (with partial pivoting)
-        for (col = 0; col < n; col++)
-        {
-            solve B * Binv[:,col] = e_col   (forward + backward substitution)
-        }
-        X = A * Binv
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #if __HVX_ARCH__ >= 68
 

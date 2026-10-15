@@ -1,29 +1,8 @@
-/**=============================================================================
-@file
-    qhdsp_hvx_iir_biquad_af.c
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
-@brief
-    Second-order IIR biquad filter (Direct Form II Transposed) with an
-    HVX-accelerated feedforward (FIR) stage.
-
-    Function prototype
-        int32_t qhdsp_hvx_iir_biquad_af(const float *restrict input,
-                                        float *restrict output,
-                                        uint32_t n,
-                                        float b0, float b1, float b2,
-                                        float a1, float a2,
-                                        float *restrict state)
-
-    y[n] = b0*x[n] + b1*x[n-1] + b2*x[n-2] - a1*y[n-1] - a2*y[n-2]
-
-    The feedforward terms are computed a vector-block at a time using HVX;
-    the feedback recurrence is inherently sequential and is applied per
-    block right after its feedforward terms are ready.
-    state = [x[n-1], x[n-2], y[n-1], y[n-2]].
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
 #if __HVX_ARCH__ >= 68
 
 #include "hvx_internal.h"

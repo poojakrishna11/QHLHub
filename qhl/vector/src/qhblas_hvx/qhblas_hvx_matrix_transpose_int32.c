@@ -1,23 +1,7 @@
-/**=============================================================================
-@file
-    qhblas_hvx_matrix_transpose_int32.c
-
-@brief
-    HVX functions that calculate the transpose of a 32-bit integer matrix,
-    both out-of-place (rectangular) and in-place (square), using a genuine
-    HVX shuffle-network butterfly transpose of 32x32 tiles.
-
-    Function prototypes
-        int32_t qhblas_hvx_matrix_transpose_int32_outofplace(int32_t *input_matrix,
-                                                              int32_t *output_matrix,
-                                                              uint32_t m,
-                                                              uint32_t n);
-        int32_t qhblas_hvx_matrix_transpose_int32_inplace(int32_t *matrix,
-                                                           uint32_t n);
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #if __HVX_ARCH__ >= 68
 

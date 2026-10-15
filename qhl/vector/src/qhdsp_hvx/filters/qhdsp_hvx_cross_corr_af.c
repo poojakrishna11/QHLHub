@@ -1,24 +1,8 @@
-/**=============================================================================
-@file
-    qhdsp_hvx_cross_corr_af.c
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
-@brief
-    Computes cross-correlation of two real float signals across lags
-    0..max_lag.
-
-    Function prototype
-        int32_t qhdsp_hvx_cross_corr_af(const float *restrict a,
-                                        const float *restrict b,
-                                        float *restrict result,
-                                        uint32_t n,
-                                        uint32_t max_lag)
-
-    result[lag] = sum(a[i] * b[i+lag]) for i=0..n-lag-1, lag=0..max_lag.
-    b must contain at least (n+max_lag) valid elements.
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
 #if __HVX_ARCH__ >= 68
 
 #include "hvx_internal.h"

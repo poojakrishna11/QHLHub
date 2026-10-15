@@ -1,13 +1,8 @@
-/**=============================================================================
-@file
-    test_conv1d_af.cpp
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
-@brief
-    Accuracy test for qhdsp_hvx_conv1d_af (vector) function
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
 #include <gtest/gtest.h>
 #include <cstdint>
 #include <cstdlib>

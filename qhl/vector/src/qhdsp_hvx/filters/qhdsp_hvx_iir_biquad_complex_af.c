@@ -1,40 +1,8 @@
-/**=============================================================================
-@file
-    qhdsp_hvx_iir_biquad_complex_af.c
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
-@brief
-    Second-order complex IIR biquad filter (Direct Form II Transposed)
-    processing 16 independent complex channels in parallel, one channel per
-    HVX vector lane.
-
-    Function prototype
-        int32_t qhdsp_hvx_iir_biquad_complex_af(const float *restrict input,
-                                                 float *restrict output,
-                                                 uint32_t n,
-                                                 float b0_r, float b0_i,
-                                                 float b1_r, float b1_i,
-                                                 float b2_r, float b2_i,
-                                                 float a1_r, float a1_i,
-                                                 float a2_r, float a2_i,
-                                                 float *restrict state)
-
-    y[n]  = b0*x[n] + w1[n-1]
-    w1[n] = b1*x[n] - a1*y[n] + w2[n-1]
-    w2[n] = b2*x[n] - a2*y[n]
-    (complex arithmetic; b/a coefficients are shared across all 16 channels)
-
-    input/output layout per time step: 16 interleaved complex samples
-    (32 floats: ch0_r, ch0_i, ch1_r, ch1_i, ..., ch15_r, ch15_i), n time steps.
-    state layout: [w1 for 16 channels interleaved (32 floats),
-                   w2 for 16 channels interleaved (32 floats)] = 64 floats.
-
-    IIR filters have sample-to-sample dependencies within a channel, so the
-    time loop is sequential; vectorization instead comes from processing all
-    16 channels simultaneously within each iteration.
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
 #if __HVX_ARCH__ >= 68
 
 #include "hvx_internal.h"

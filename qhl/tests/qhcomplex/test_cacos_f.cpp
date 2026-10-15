@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-    test_cacos_f.cpp
-
-@brief
-    Accuracy test for qhcomplex_cacos_f(scalar) function
-
-Copyright (c) 2021 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #include <gtest/gtest.h>
 #include <cmath>
@@ -92,4 +86,3 @@ int main(int argc, char **argv) {
     return RUN_ALL_TESTS();
 #endif
 }
-

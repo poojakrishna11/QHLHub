@@ -1,27 +1,7 @@
-/**=============================================================================
-@file
-    qhblas_hvx_vector_div_af.c
-
-@brief
-    HVX function that calculates element-wise division of two 32-bit float
-    input vectors and stores the result in the output vector.
-
-    Function prototype
-        int32_t qhblas_hvx_vector_div_af(float *restrict input_1,
-                                          float *restrict input_2,
-                                          float *restrict output,
-                                          uint32_t size);
-
-    Reference C code
-
-        for (i = 0; i < size; i++)
-            output[i] = input_1[i] / input_2[i];
-
-    Elements of input_2 must be non-zero.
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #if __HVX_ARCH__ >= 68
 

@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-    qhmath_hvx_vector.h
-
-@brief
-    Header file for HVX QHMATH vector -> vector routines.
-
-Copyright (c) 2020-2021 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef __QHMATH_HVX_VECTOR__
 #define __QHMATH_HVX_VECTOR__
@@ -34,12 +28,12 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 /* Range reduction helpers */
 #define SF_HALF         0x3F000000  //  0.5        
 #define SF_NEG_HALF     0xBF000000  // -0.5        
-#define SF_INV_TWOPI    0x3E22F983  //  1/(2p) � 0.15915494
+#define SF_INV_TWOPI    0x3E22F983  //  1/(2p)  0.15915494
 
 /*
- * Cody�Waite split for 2p
+ * CodyWaite split for 2p
  * Hi = 6.28125 (exact as float, 201/32)
- * Lo = 2p - Hi � 0.001935307...
+ * Lo = 2p - Hi  0.001935307...
  * Correct Lo bits: 0x3AFDAA22
  */
 #define SF_TWOPI_HI     0x40C90000  //  6.28125    
@@ -3981,8 +3975,8 @@ static HVX_INLINE_ALWAYS HVX_Vector qhmath_hvx_pow_vhf(HVX_Vector sline1, HVX_Ve
 	HVX_Vector result = qhmath_hvx_exp_vhf(ylogx_hf_v);
 
     //round y to int and back to hf to check if it's an integer
-    HVX_Vector y_int = Q6_Vh_equals_Vhf(sline2);                            // float â†’ int
-    HVX_Vector y_rounded_f = Q6_Vhf_equals_Vh(y_int);                       // int   â†’ float
+    HVX_Vector y_int = Q6_Vh_equals_Vhf(sline2);                            // float Ã¢â â int
+    HVX_Vector y_rounded_f = Q6_Vhf_equals_Vh(y_int);                       // int   Ã¢â â float
     HVX_VectorPred q_y_is_int = Q6_Q_vcmp_eq_VhVh(sline2, y_rounded_f);
 
     //check if y is odd
@@ -4153,4 +4147,3 @@ static HVX_INLINE_ALWAYS HVX_Vector qhmath_hvx_hypot_vhf(HVX_Vector sline1, HVX_
 }
 
 #endif /* __QHMATH_HVX_VECTOR__  */
-

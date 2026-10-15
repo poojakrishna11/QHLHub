@@ -1,13 +1,7 @@
-/**=============================================================================
-@file
-    qhcomplex_hvx.h
-
-@brief
-    Header file of QHCOMPLEX_HVX library.
-
-Copyright (c) 2026 Qualcomm Technologies Incorporated.
-All Rights Reserved. Qualcomm Proprietary and Confidential.
-=============================================================================**/
+/*
+ Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ SPDX-License-Identifier: BSD-3-Clause-Clear
+*/
 
 #ifndef _QHCOMPLEX_HVX_H
 #define _QHCOMPLEX_HVX_H
