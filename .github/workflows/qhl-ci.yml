@@ -5,10 +5,11 @@ name: QHL Hub CI
 #     branches: [ main ]
 
 on:
-  workflow_run:
-    workflows: ["QC Preflight Checks"]
-    types: [completed]
-    branches: [main]
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build-test:
@@ -55,12 +56,13 @@ jobs:
 
       - name: Run test script
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.sha }}
         run: |
           cd $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0
           source setup_sdk_env.source
           cp -r $GITHUB_WORKSPACE/qhl $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/libs/
+          if [ -z "$BASE_SHA" ]; then BASE_SHA="$(git rev-parse HEAD^ 2>/dev/null || git rev-list --max-parents=0 HEAD)"; fi
           git diff --name-only --diff-filter=AMR "$BASE_SHA" "$HEAD_SHA" > $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/libs/qhl/scripts/modified_files.txt
           echo "Modified files stored in qhl/scripts/modified_files.txt"
           cat   $GITHUB_WORKSPACE/Hexagon_SDK/6.6.0.0/libs/qhl/scripts/modified_files.txt
