@@ -592,3 +592,7 @@ Upcoming milestones include:
  
 - **GenAI Integration** : Integrate GenAI capabilities into QHL Hub to provide an AI-assisted development and testing framework.
 - **Scalability for Next-Generation DSP Architectures** :   Add support for future ISA enhancements and leverage HLX to deliver improved performance across evolving vector engines.
+
+## License
+
+This project is licensed; see LICENSE.txt for the license terms and NOTICE.txt for attribution notices. By contributing or using this repository, you agree to the terms outlined therein.
