@@ -2,7 +2,6 @@
  Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
  SPDX-License-Identifier: BSD-3-Clause-Clear
 */
-
 #include <iostream>
 #include <gtest/gtest.h>
 #include <cstdio>
@@ -11,6 +10,10 @@
 #include <stdint.h>
 #if RUN_ON_HVX == 1
 #include "qhdsp_hvx.h"
+#include "HAP_compute_res.h"
+
+#pragma weak HAP_compute_res_acquire
+#pragma weak HAP_compute_res_release
 
 #define VLEN          128
 #define IND_SZ        256
@@ -25,7 +28,10 @@ static int16_t  in_values[IND_SZ]         __attribute__((aligned(VLEN)));
 static int16_t  kernel[KERN_SZ * KERN_SZ] __attribute__((aligned(VLEN)));
 static int32_t  out_vals[IND_SZ]          __attribute__((aligned(VLEN)));
 static int32_t  ref_vals[IND_SZ];
-static uint8_t  scratchpad[SCRATCHPAD_SZ] __attribute__((aligned(VLEN)));
+
+/* Scatter/gather HVX ops require VTCM, so the scratchpad is acquired from VTCM in main() */
+static uint8_t       *scratchpad = NULL;
+static unsigned int   context_id = 0;
 
 static void fill_random_input(uint16_t *in_indices, int16_t *in_values,
                                int16_t *kernel)
@@ -67,7 +73,7 @@ TEST(SparseConv_AH, InvalidInputs)
     memset(in_values,  0, sizeof(in_values));
     memset(kernel,     0, sizeof(kernel));
     memset(out_vals,   0, sizeof(out_vals));
-    memset(scratchpad, 0, sizeof(scratchpad));
+    memset(scratchpad, 0, SCRATCHPAD_SZ);
 
     EXPECT_EQ(qhdsp_hvx_sparse_conv_scatter_ah(NULL,       IND_SZ, in_values, WIDTH, HEIGHT, kernel, KERN_SZ, scratchpad, SCRATCHPAD_SZ), -1);
     EXPECT_EQ(qhdsp_hvx_sparse_conv_scatter_ah(in_indices, 0,      in_values, WIDTH, HEIGHT, kernel, KERN_SZ, scratchpad, SCRATCHPAD_SZ), -1);
@@ -108,10 +114,44 @@ TEST(SparseConv_AH, ValidInputs)
     }
 }
 
+static void acquire_vtcm_scratchpad()
+{
+    if (compute_resource_attr_init)
+    {
+        compute_res_attr_t compute_res;
+        unsigned char b_serialize = 1;
+
+        HAP_compute_res_attr_init(&compute_res);
+        HAP_compute_res_attr_set_serialize(&compute_res, b_serialize);
+        HAP_compute_res_attr_set_vtcm_param(&compute_res, SCRATCHPAD_SZ, 1);
+
+        unsigned int timeout_us = 10000;
+
+        context_id = HAP_compute_res_acquire(&compute_res, timeout_us);
+        if (context_id == 0)
+        {
+            std::cerr << "Could not acquire VTCM\n";
+        }
+        scratchpad = (uint8_t *)HAP_compute_res_attr_get_vtcm_ptr(&compute_res);
+    }
+}
+
+static void release_vtcm_scratchpad()
+{
+    if (compute_resource_attr_init && context_id != 0)
+    {
+        HAP_compute_res_release(context_id);
+        context_id = 0;
+    }
+}
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);
-    return RUN_ALL_TESTS();
+    acquire_vtcm_scratchpad();
+    int ret = RUN_ALL_TESTS();
+    release_vtcm_scratchpad();
+    return ret;
 }
 #else
 int main() {
