@@ -13,7 +13,8 @@
 #endif
 
 #define VEC_LEN          10
-#define VEC_MAX_ARR_LEN  1024
+#undef VEC_MAX_ARR_LEN
+#define VEC_MAX_ARR_LEN  100000
 
 static range_int32_t ranges0[] =
 {

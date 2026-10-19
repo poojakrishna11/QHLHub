@@ -29,7 +29,8 @@ static range_float_t ranges1[] = {
 };
 
 #if RUN_ON_HVX == 1
-static float complex input[ARR_LEN] __attribute__((aligned(128)));
+float complex *input = (float complex *)memalign(128, SIZE * sizeof(float complex));
+float complex *output = (float complex *)memalign(128, SIZE * sizeof(float complex));
 #else
 static float complex input[ARR_LEN];
 #endif

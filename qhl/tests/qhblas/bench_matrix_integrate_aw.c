@@ -16,7 +16,8 @@
 #undef VEC_LEN
 #define VEC_LEN 20
 #undef VEC_MAX_ARR_LEN
-#define VEC_MAX_ARR_LEN  1024
+#undef VEC_MAX_ARR_LEN
+#define VEC_MAX_ARR_LEN  4000000
 
 //typedef struct { int32_t lo; int32_t hi; } range_int32_t;
 //typedef struct { uint32_t lo; uint32_t hi; } range_uint32_t;
