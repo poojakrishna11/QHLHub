@@ -32,7 +32,8 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #undef VEC_LEN
 #define VEC_LEN          10
 #undef VEC_MAX_ARR_LEN
-#define VEC_MAX_ARR_LEN  1024
+#undef VEC_MAX_ARR_LEN
+#define VEC_MAX_ARR_LEN  100000
 
 static range_int16_t ranges0[] =
 {
@@ -87,7 +88,7 @@ int main(void)
             //hexagon_buffer_cleaninv((uint8_t *)input_arr, length*sizeof(int16_t));
 #endif
             measurement_start();
-            qhmath_hvx_clipping_ah(input_arr, output, low_level, high_level, length);
+            qhmath_hvx_clipping_ah(input_arr, output, length, low_level, high_level);
             measurement_finish();
             cpc  += measurement_get_cycles();
             uspc += measurement_get_us();

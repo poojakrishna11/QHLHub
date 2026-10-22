@@ -45,6 +45,9 @@ static range_uint32_t vector_ranges[] =
     { 10000, 100000 }
 };
 
+#undef VEC_MAX_ARR_LEN
+#define VEC_MAX_ARR_LEN  100000
+
 static uint32_t lengths_of_arrays[VEC_LEN];
 static __fp16 input_arr[VEC_MAX_ARR_LEN];
 static __fp16 output[VEC_MAX_ARR_LEN];

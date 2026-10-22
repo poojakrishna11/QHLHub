@@ -17,7 +17,8 @@
 #undef VEC_LEN
 #define VEC_LEN 20
 #undef VEC_MAX_ARR_LEN
-#define VEC_MAX_ARR_LEN  1024
+#undef VEC_MAX_ARR_LEN
+#define VEC_MAX_ARR_LEN  4000000
 
 static int32_t qhl_ah_matrix_integrate_ab(int8_t* input, int16_t* output, uint32_t m, uint32_t n)
 {

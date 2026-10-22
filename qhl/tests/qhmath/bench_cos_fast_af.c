@@ -34,7 +34,8 @@ All Rights Reserved. Qualcomm Proprietary and Confidential.
 #undef VEC_LEN
 #define VEC_LEN          10
 #undef VEC_MAX_ARR_LEN
-#define VEC_MAX_ARR_LEN  1024
+#undef VEC_MAX_ARR_LEN
+#define VEC_MAX_ARR_LEN  100000
 
 static range_float_t ranges0[] =
 {

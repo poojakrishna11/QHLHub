@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "qhl_common.h"
 #if RUN_ON_HVX == 1
@@ -24,13 +25,9 @@ static range_float_t ranges0[] = {
 
 #define RANGE_CNT0 (sizeof(ranges0) / sizeof(range_float_t))
 
-#if RUN_ON_HVX == 1
-static float complex input[ARR_LEN] __attribute__((aligned(128)));
-static float complex output[ARR_LEN] __attribute__((aligned(128)));
-#else
-static float complex input[ARR_LEN];
-static float complex output[ARR_LEN];
-#endif
+// Use dynamic allocation to avoid memory mapping issues on DSP
+static float complex *input = NULL;
+static float complex *output = NULL;
 
 static int32_t qhl_csqrt_acf(float complex *input, float complex *output, uint32_t size)
 {
@@ -43,6 +40,24 @@ static int32_t qhl_csqrt_acf(float complex *input, float complex *output, uint32
 
 int main(void)
 {
+#if RUN_ON_HVX == 1
+    // Allocate aligned memory for HVX
+    input = (float complex *)memalign(128, ARR_LEN * sizeof(float complex));
+    output = (float complex *)memalign(128, ARR_LEN * sizeof(float complex));
+#else
+    input = (float complex *)malloc(ARR_LEN * sizeof(float complex));
+    output = (float complex *)malloc(ARR_LEN * sizeof(float complex));
+#endif
+
+    if (input == NULL || output == NULL)
+    {
+        printf("Error: Memory allocation failed\n");
+        return -1;
+    }
+
+    // Initialize output buffer to zero
+    memset(output, 0, ARR_LEN * sizeof(float complex));
+
     for (uint32_t i = 0; i < ARR_LEN; ++i)
     {
         uint32_t idx0 = i % RANGE_CNT0;
@@ -72,6 +87,13 @@ int main(void)
     printf("  CPM  (cycles/element) : %10.4f\n", cpm);
     printf("  USPC (us/call)        : %10.6f\n", uspc);
     printf("  USPM (us/element)     : %10.6f\n", uspm);
+
+    // Don't free memory on DSP - process exit will reclaim it
+    // Freeing memalign'd memory can cause heap corruption on some DSP heaps
+#if RUN_ON_HVX != 1
+    free(input);
+    free(output);
+#endif
 
     return 0;
 }
