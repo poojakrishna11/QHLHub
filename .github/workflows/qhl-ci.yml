@@ -145,14 +145,17 @@ jobs:
           python -m pip install --upgrade pip
           pip install "semgrep>=1.54.0"
 
-      - name: Run Semgrep with Qualcomm rules and fail on ERROR
+      - name: Run Semgrep with Qualcomm rules (generate SARIF)
         env:
           SEMGREP_SEND_METRICS: "off"
         run: |
           CONFIG_URL="https://raw.githubusercontent.com/qualcomm/qcom-reusable-workflows/v2/semgrep_rules/rules.yaml"
-          # Use same config as preflight: auto + Qualcomm rule set
-          # Fail the job when ERROR-severity findings exist
-          semgrep ci --config auto --config "$CONFIG_URL" --severity ERROR --sarif --output semgrep.sarif
+          # Generate SARIF using the same rules as preflight
+          semgrep --config auto --config "$CONFIG_URL" --sarif -o semgrep.sarif
+
+      - name: Fail on ERROR-severity findings (same gate as preflight)
+        run: |
+          python3 reusable-workflows/script/check_sarif_error.py semgrep.sarif
 
       - name: Upload SARIF for PR annotations
         if: always()
