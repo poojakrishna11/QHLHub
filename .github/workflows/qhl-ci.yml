@@ -147,11 +147,12 @@ jobs:
 
       - name: Run Semgrep with Qualcomm rules (generate SARIF)
         env:
+          # Keep metrics off; do NOT use '--config auto' when metrics are disabled
           SEMGREP_SEND_METRICS: "off"
         run: |
           CONFIG_URL="https://raw.githubusercontent.com/qualcomm/qcom-reusable-workflows/v2/semgrep_rules/rules.yaml"
-          # Generate SARIF using the same rules as preflight
-          semgrep --config auto --config "$CONFIG_URL" --sarif -o semgrep.sarif
+          # Generate SARIF using the Qualcomm rules only (no '--config auto' since metrics are off)
+          semgrep --config "$CONFIG_URL" --sarif -o semgrep.sarif
 
       - name: Fail on ERROR-severity findings (same gate as preflight)
         run: |
