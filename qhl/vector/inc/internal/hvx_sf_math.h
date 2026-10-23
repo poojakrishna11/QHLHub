@@ -116,6 +116,7 @@ static HVX_INLINE_ALWAYS void hvx_sf_sinhcosh(HVX_Vector x, HVX_Vector *sh_out, 
 
     *sh_out = Q6_V_vmux_QVV(Q6_Q_vcmp_gt_VsfVsf(half, ax), sh_small, sh_big);
     *ch_out = ch;
+    return;
 }
 
 /* Loads nbytes (1..VLEN) from src with any alignment, without reading past
@@ -165,6 +166,7 @@ static HVX_INLINE_ALWAYS void hvx_cf_apply(const _Complex float *input, _Complex
 
         vstdu_variable(dst, tail_bytes, Q6_W_vshuff_VVR(im, re, -4));
     }
+    return;
 }
 
 #endif /* __HVX_ARCH__ >= 68 */

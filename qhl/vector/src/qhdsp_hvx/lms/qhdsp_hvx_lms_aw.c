@@ -26,6 +26,12 @@ int16_t qhdsp_hvx_lms_aw(
         return -1;
     }
 
+    // Ensure at least 1 tap before accessing states[0] or using tap-sized vectors.
+    if (taps == 0)
+    {
+        return -1;
+    }
+
     HVX_Vector *sptr = (HVX_Vector *) states;
     HVX_Vector *cptr = (HVX_Vector *) coeffs;
     HVX_Vector sstatep, sstatec, sstate, scoeff;

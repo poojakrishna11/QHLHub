@@ -59,6 +59,7 @@ static HVX_INLINE_ALWAYS void l2fetch(const void *p, uint32_t stride,
 {
     uint64_t control = HEXAGON_V64_CREATE_H(dir, stride, width, height);
     __asm__ __volatile__ (" l2fetch(%0,%1) " : :"r"(p),"r"(control));
+    return;
 }
 
 // Return whether address is aligned.
@@ -103,6 +104,7 @@ static HVX_INLINE_ALWAYS void vstu_variable(void *addr, uint32_t n,
 
     ql_not = Q6_Q_or_QQn(ql_not, qr);
     Q6_vmem_QnRIV(ql_not, (HVX_Vector*) addr, vin);
+    return;
 }
 
 // This function stores the first n bytes from
@@ -117,6 +119,7 @@ static HVX_INLINE_ALWAYS void vstdu_variable(void *addr, uint32_t n,
     {
         vstu_variable((HVX_Vector*) addr + 1, n - 128, Q6_V_hi_W(vin));
     }
+    return;
 }
 
 // 32x32 fractional multiply - expands to two ops

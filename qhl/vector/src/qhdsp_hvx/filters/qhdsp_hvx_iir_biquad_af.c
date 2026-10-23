@@ -6,6 +6,7 @@
 #if __HVX_ARCH__ >= 68
 
 #include "hvx_internal.h"
+#include <assert.h>
 
 #ifndef VLEN
 #define VLEN 128
@@ -29,6 +30,12 @@ int32_t qhdsp_hvx_iir_biquad_af(const float *restrict input,
 
     uint32_t stride = QFLOATS_PER_VEC;  /* 32 floats per vector */
 
+    // Precondition: state must contain at least 4 elements (state[0..3]).
+    // Using an assert here documents and validates the contract in debug builds.
+    // In release builds, callers are expected to honor the API contract.
+    assert(state != NULL && "state must not be NULL");
+    /* state must have at least 4 elements; this assert documents the contract. */
+    /* Note: We cannot verify the actual allocation length at runtime without a length parameter. */
     float xn1 = state[0];
     float xn2 = state[1];
     float yn1 = state[2];
