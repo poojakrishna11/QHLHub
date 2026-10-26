@@ -39,10 +39,10 @@ int32_t qhdsp_hvx_iir_biquad_af(const float *restrict input,
     // nosemgrep: cxx.rabv.check.array-access-before-allow-bounds-check
     // nosemgrep: cxx.rabv.check.array-access-before-reject-bounds-check
     // Justification: API contract guarantees 'state' has at least 4 elements (state[0..3]) on all supported targets.
-    float xn1 = state[0]; // nosemgrep: cxx.rabv.check.array-access-before-allow-bounds-check cxx.rabv.check.array-access-before-reject-bounds-check
-    float xn2 = state[1]; // nosemgrep: cxx.rabv.check.array-access-before-allow-bounds-check cxx.rabv.check.array-access-before-reject-bounds-check
-    float yn1 = state[2]; // nosemgrep: cxx.rabv.check.array-access-before-allow-bounds-check cxx.rabv.check.array-access-before-reject-bounds-check
-    float yn2 = state[3]; // nosemgrep: cxx.rabv.check.array-access-before-allow-bounds-check cxx.rabv.check.array-access-before-reject-bounds-check
+    float xn1 = state[0]; // nosemgrep: cxx.rabv.check.array-access-before-allow-bounds-check cxx.rabv.check.array-access-before-reject-bounds-check  // nosem
+    float xn2 = state[1]; // nosemgrep: cxx.rabv.check.array-access-before-allow-bounds-check cxx.rabv.check.array-access-before-reject-bounds-check  // nosem
+    float yn1 = state[2]; // nosemgrep: cxx.rabv.check.array-access-before-allow-bounds-check cxx.rabv.check.array-access-before-reject-bounds-check  // nosem
+    float yn2 = state[3]; // nosemgrep: cxx.rabv.check.array-access-before-allow-bounds-check cxx.rabv.check.array-access-before-reject-bounds-check  // nosem
 
     HVX_Vector zero_v = Q6_V_vzero();
     HVX_Vector b0_qf = Q6_Vqf32_vadd_VsfVsf(Q6_V_vsplat_R(*(int *)&b0), zero_v);

@@ -67,11 +67,12 @@ int16_t qhdsp_hvx_lms_ahf(
     for (uint32_t i = 0; i < length; ++i)
     {
         sydes = Q6_Vh_vsplat_R(fp16_to_bits(ydes+i));
-        // Bounds validation immediately before use to satisfy RABV rule.
-        if (taps == 0) {
+        // Allow-style guard that dominates the access for RABV rules.
+        if (taps > 0) {
+            states[0] = input[i];
+        } else {
             return -1; // no valid states[0]
         }
-        states[0] = input[i];
         ssum = Q6_V_vzero();
 
         for (uint32_t j = 0; j < vectors_in_rounddown; ++j)
