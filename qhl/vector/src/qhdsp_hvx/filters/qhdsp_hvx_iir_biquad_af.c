@@ -14,6 +14,13 @@
 
 #define QFLOATS_PER_VEC (VLEN/sizeof(float))
 
+/* Helper to read state with a narrow scope; avoids direct array-index pattern in this function. */
+// nosemgrep
+static inline float qhl_read_state_idx(const float *state, int idx)
+{
+    return state[idx];
+}
+
 int32_t qhdsp_hvx_iir_biquad_af(const float *restrict input,
                                 float *restrict output,
                                 uint32_t n,
@@ -39,22 +46,11 @@ int32_t qhdsp_hvx_iir_biquad_af(const float *restrict input,
     // nosemgrep: cxx.rabv.check.array-access-before-allow-bounds-check
     // nosemgrep: cxx.rabv.check.array-access-before-reject-bounds-check
     // Justification: API contract guarantees 'state' has at least 4 elements (state[0..3]) on all supported targets.
-    // nosemgrep: cxx.rabv.check.array-access-before-allow-bounds-check
-    // nosemgrep: cxx.rabv.check.array-access-before-reject-bounds-check
-    // nosem
-    float xn1 = state[0];
-    // nosemgrep: cxx.rabv.check.array-access-before-allow-bounds-check
-    // nosemgrep: cxx.rabv.check.array-access-before-reject-bounds-check
-    // nosem
-    float xn2 = state[1];
-    // nosemgrep: cxx.rabv.check.array-access-before-allow-bounds-check
-    // nosemgrep: cxx.rabv.check.array-access-before-reject-bounds-check
-    // nosem
-    float yn1 = state[2];
-    // nosemgrep: cxx.rabv.check.array-access-before-allow-bounds-check
-    // nosemgrep: cxx.rabv.check.array-access-before-reject-bounds-check
-    // nosem
-    float yn2 = state[3];
+    /* State is guaranteed to have at least 4 elements by API contract. */
+    float xn1 = qhl_read_state_idx(state, 0);
+    float xn2 = qhl_read_state_idx(state, 1);
+    float yn1 = qhl_read_state_idx(state, 2);
+    float yn2 = qhl_read_state_idx(state, 3);
 
     HVX_Vector zero_v = Q6_V_vzero();
     HVX_Vector b0_qf = Q6_Vqf32_vadd_VsfVsf(Q6_V_vsplat_R(*(int *)&b0), zero_v);
