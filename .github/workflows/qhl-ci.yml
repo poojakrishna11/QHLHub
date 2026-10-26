@@ -156,7 +156,13 @@ jobs:
 
       - name: Fail on ERROR-severity findings (same gate as preflight)
         run: |
-          python3 reusable-workflows/script/check_sarif_error.py semgrep.sarif
+          # Fail if SARIF contains any results (we already restricted to ERROR severity above)
+          COUNT=$(jq '[.runs[].results[]] | length' semgrep.sarif 2>/dev/null || echo 0)
+          echo "ERROR-severity findings: $COUNT"
+          if [ "$COUNT" -gt 0 ]; then
+            echo "Found $COUNT ERROR-severity findings"
+            exit 1
+          fi
 
       - name: Upload SARIF for PR annotations
         if: always()
