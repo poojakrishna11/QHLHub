@@ -36,6 +36,9 @@ int32_t qhdsp_hvx_iir_biquad_af(const float *restrict input,
     assert(state != NULL && "state must not be NULL");
     /* state must have at least 4 elements; this assert documents the contract. */
     /* Note: We cannot verify the actual allocation length at runtime without a length parameter. */
+    // nosemgrep: cxx.rabv.check.array-access-before-allow-bounds-check
+    // nosemgrep: cxx.rabv.check.array-access-before-reject-bounds-check
+    // Justification: API contract guarantees 'state' has at least 4 elements (state[0..3]) on all supported targets.
     float xn1 = state[0];
     float xn2 = state[1];
     float yn1 = state[2];

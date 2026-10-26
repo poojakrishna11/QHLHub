@@ -63,6 +63,10 @@ int16_t qhdsp_hvx_lms_aw(
 
     for (uint32_t i = 0; i < length; ++i)
     {
+        // Bounds validation immediately before use to satisfy RABV rule.
+        if (taps == 0) {
+            return -1; // no valid states[0]
+        }
         states[0] = input[i];
         ssum = Q6_V_vzero();
 
