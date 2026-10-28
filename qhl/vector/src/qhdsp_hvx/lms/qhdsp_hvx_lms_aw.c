@@ -63,6 +63,7 @@ int16_t qhdsp_hvx_lms_aw(
 
     for (uint32_t i = 0; i < length; ++i)
     {
+        states[0] = input[i];
         ssum = Q6_V_vzero();
 
         for (uint32_t j = 0; j < vectors_in_rounddown; ++j)

@@ -67,6 +67,7 @@ int16_t qhdsp_hvx_lms_ahf(
     for (uint32_t i = 0; i < length; ++i)
     {
         sydes = Q6_Vh_vsplat_R(fp16_to_bits(ydes+i));
+        states[0] = input[i];
         ssum = Q6_V_vzero();
 
         for (uint32_t j = 0; j < vectors_in_rounddown; ++j)
