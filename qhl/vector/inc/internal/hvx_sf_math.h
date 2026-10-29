@@ -97,7 +97,7 @@ static HVX_INLINE_ALWAYS HVX_Vector hvx_sf_atan2(HVX_Vector y, HVX_Vector x)
 
 /* sinh(x) and cosh(x) from exp(|x|). For |x| < 0.5 sinh uses a Taylor series,
  * since (e - 1/e)/2 loses precision to cancellation there. */
-static HVX_INLINE_ALWAYS void hvx_sf_sinhcosh(HVX_Vector x, HVX_Vector *sh_out, HVX_Vector *ch_out)
+static void HVX_INLINE_ALWAYS hvx_sf_sinhcosh(HVX_Vector x, HVX_Vector *sh_out, HVX_Vector *ch_out)
 {
     HVX_Vector half = hvx_sf_splat(0.5f);
     HVX_Vector ax = hvx_sf_abs(x);
@@ -133,7 +133,7 @@ typedef void (*hvx_cf_op_t)(HVX_Vector re, HVX_Vector im, HVX_Vector *re_out, HV
 
 /* Applies op over size interleaved float complex values, 16 per iteration.
  * No alignment requirement; the tail never accesses memory past size. */
-static HVX_INLINE_ALWAYS void hvx_cf_apply(const _Complex float *input, _Complex float *output,
+static void HVX_INLINE_ALWAYS hvx_cf_apply(const _Complex float *input, _Complex float *output,
                                            uint32_t size, hvx_cf_op_t op)
 {
     const HVX_UVector *src = (const HVX_UVector *)input;

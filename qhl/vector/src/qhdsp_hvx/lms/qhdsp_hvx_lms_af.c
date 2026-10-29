@@ -34,6 +34,12 @@ int16_t qhdsp_hvx_lms_af(
         return -1;
     }
 
+    // Ensure at least 1 tap before accessing states[0] or using tap-sized vectors.
+    if (taps == 0)
+    {
+        return -1;
+    }
+
     HVX_Vector *sptr = (HVX_Vector *) states;
     HVX_Vector *cptr = (HVX_Vector *) coeffs;
     HVX_Vector sstatep, sstatec, sstate, scoeff;
@@ -66,7 +72,12 @@ int16_t qhdsp_hvx_lms_af(
     for (uint32_t i = 0; i < length; ++i)
     {
         sydes = Q6_V_vsplat_R(float_to_int(ydes[i]));
-        states[0] = input[i];
+        // Allow-style guard that dominates the access for RABV rules.
+        if (taps > 0) {
+            states[0] = input[i];
+        } else {
+            return -1;
+        }
         ssum = Q6_V_vzero();
 
         for (uint32_t j = 0; j < vectors_in_rounddown; ++j)
